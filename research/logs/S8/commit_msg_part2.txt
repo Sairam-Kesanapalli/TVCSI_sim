@@ -1,0 +1,17 @@
+S8 part 2: final run (20 seeds, 74 points, up to 500 users) and IEEE paper draft 1
+
+- results/final_20261116: 5080 simulations (254 configurations x 20 test seeds), summary,
+  sensitivity and analysis/ (Proposed vs the best of 8 simple baselines: significant win at
+  71 of 74 points; 98 % of genie; 1.8-3.0x fewer feedback bits than periodic; flat gain K = 8..500)
+- figures/final_20261116: every curve with a 95 % CI band and error bars; fig17/base06/fig18
+  for the scaled system; calib_q and q_curves_validation with Clopper-Pearson intervals
+- scripts/calibrate_q.py, scripts/measure_q.py: binomial CIs on measured points, footnote fix
+- data/q_validation.csv re-run for all 30 curves
+- estimator b20ac43933c7 (extended training grid) metadata
+- paper/: main.tex (complete draft), references.bib, figures, make_overleaf_zip.py,
+  Overleaf_Source.zip, revision report template for the Deep Review rounds
+- REPRODUCE.md, requirements.txt, requirements-linklevel.txt
+- research/tools/no_throttle.py (Windows power throttling of detached workers)
+- ASSUMPTIONS S8 items, README, research/README, HANDOFF, S8 checkpoint, logs
+
+Co-authored-by: Durgesh Janapareddy <durgeshjanapareddy9@gmail.com>

@@ -1,4 +1,4 @@
-# Research workflow: TVCSI_sim + faculty TaskVoCSI_v2 (stages S0–S7)
+# Research workflow: TVCSI_sim + faculty TaskVoCSI_v2 (stages S0–S8)
 
 This folder makes the staged research work portable: anyone who checks out this branch can
 continue from the latest checkpoint on their own computer.
@@ -11,6 +11,7 @@ where everything is, rules, and the detailed spec of the next stage.
 | Path | What it is | Rule |
 |---|---|---|
 | repository root (`src/tvcsi`, `scripts/`, `configs/`, `data/`, `tests/`, …) | **side track**: our TVCSI_sim (Phase 1 + Phase 2 done) that S3–S6 extend with selected faculty components | edit only in S3–S6, one stage at a time |
+| `results/final_20261116/`, `figures/final_20261116/` | final side-track results and figures, S8 (PNG only) | never overwrite; new runs go to new dated folders |
 | `results/final_20261103/`, `figures/final_20261103/` | final side-track results and figures (PNG only) | never overwrite; new runs go to new dated folders |
 | `deprecated/` | superseded files kept for the record (`deprecated/README.md`) | not used by code or tests |
 | `research/faculty_TaskVoCSI_v2/` | **main track**: the faculty's TaskVoCSI_v2, **unmodified** | never edit the code; runs write only to new `results/<run>_<date>/` folders |
@@ -35,6 +36,7 @@ The Phase 1 + Phase 2 baseline of the side track is commit `d639eff`. The facult
 | S5 | side track: risk (outage) prediction + five baselines (periodic, age, uncertainty, importance, channel) | **done** (`checkpoints/S5_checkpoint.md`; Proposed beats all 8 baselines at 4 points, 10/10 seeds, Holm p <= 1.2e-5) |
 | S6 | side track: ProgressiveCodec + BeamGRU adapted (4-bit codec, confidence) and trained | **done** (`checkpoints/S6_checkpoint.md`; codec adopted, GRU ties persistence at default → persistence kept) |
 | S7 | final experiments, comparison of both tracks, research report | **done** (`S7_final_report.md`, `checkpoints/S7_checkpoint.md`; Proposed beats the best of 8 baselines at 28/29 points) |
+| S8 | faculty revision: denser sweeps, 20 seeds, 95 % CI on every plot, scaled system up to K = 500, IEEE paper draft | **done** (`checkpoints/S8_checkpoint.md`; Proposed beats the best of 8 baselines at 71/74 points; 74 passed) |
 
 Working rules: one stage per session; every stage ends with tests, saved logs/configs, a checkpoint
 document, and a stop for approval. The integration analysis behind S3–S6 (component map,

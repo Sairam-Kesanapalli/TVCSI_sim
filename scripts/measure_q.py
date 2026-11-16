@@ -510,8 +510,7 @@ def cmd_validate(cfg: dict) -> None:
            title=f"Measured BLER vs Sionna's pre-computed tables (K = {K}, {n_def} PRBs per user)")
     ax.legend(fontsize=7.2, loc="lower left")
     footnote(fig, "points: this project's 5G NR PDSCH simulation, error bars = exact 95% binomial CI; "
-                  "lines: sionna.sys.PHYAbstraction
-(tables simulated up to 2000-bit code blocks, clamped above)")
+                  "lines: sionna.sys.PHYAbstraction\n(tables simulated up to 2000-bit code blocks, clamped above)")
     save(fig, resolve_path(cfg, cfg["paths"]["figures"]), "q_curves_validation", cfg["plots"]["dpi"])
 
 

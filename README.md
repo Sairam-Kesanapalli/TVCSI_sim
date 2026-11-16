@@ -12,6 +12,11 @@ Equation numbers in the code refer to the project specification `docs/5G_group_5
 **Status (Nov 2026): all stages done.** The faculty review of the first version (Proposed lost to
 simple baselines, 97–98 % critical violations, placeholder models, made-up quality curve) has been
 addressed in Phases 1–2 and stages S0–S7. Final report: [`research/S7_final_report.md`](research/S7_final_report.md).
+**S8 (16 Nov 2026), faculty revision:** denser sweeps (74 points instead of 29), 20 test seeds, a 95 %
+confidence interval on every plot, and a scaled system up to **500 users**. Results:
+`results/final_20261116/`, figures: `figures/final_20261116/`, paper draft: `paper/` (IEEE conference,
+upload `paper/Overleaf_Source.zip` to Overleaf), exact commands: [`REPRODUCE.md`](REPRODUCE.md),
+checkpoint: [`research/checkpoints/S8_checkpoint.md`](research/checkpoints/S8_checkpoint.md).
 
 ---
 
@@ -26,39 +31,43 @@ Two independent tracks were run (details in [`research/HANDOFF.md`](research/HAN
   significant on 20 seeds ([`research/S2_faculty_results.md`](research/S2_faculty_results.md)).
   It is a different simulator, so its numbers are not directly comparable with ours.
 
-### Headline (side track, final run, 10 held-out test seeds)
+### Headline (side track, final S8 run, 20 held-out test seeds, mean ± 95 % CI)
 
-1. **The original failure is fixed.** The old estimator never asked for feedback (utility 1.25,
-   last place). The learned estimator (S4) lifts Proposed to **2.774**, first among all
-   implementable schemes, close to the genie (2.833).
-2. **It beats every simple baseline**, the periodic one and the five faculty baselines: at **28 of
-   29** sweep points it is significantly better than the *best* baseline at that point (seed-paired,
-   Holm-corrected; the 29th point, unlimited feedback, is a tie).
-3. **Biggest gains where feedback matters most:** low SNR (+8.8 %), scarce feedback (+4.6 % at 5 %
-   budget), fast users (+4.1 % at 60 km/h). At the default point the gain is modest (+1.7 % over
-   periodic), because periodic feedback is already near the genie there.
-4. **Far fewer feedback bits.** To reach 90 % of the full-feedback utility, Proposed needs a budget
-   of 0.05–0.08 (the smallest budget tested, for speeds ≤ 30 km/h), periodic needs 0.17–0.20: at
-   least **2.4–3.4× fewer bits**.
-5. **Critical users are protected better.** Of the critical-user slots where success is physically
-   possible, Proposed fails 5.4 % (target ≤ 10 %), periodic 10.5 %. Every critical user meets the
-   10 % target in 10/10 seeds with Proposed, 1/10 with periodic. (16.2 % of critical slots cannot
+1. **The original failure is fixed.** The old estimator never asked for feedback (utility 1.23,
+   last place). The learned estimator (S4) lifts Proposed to **2.780 ± 0.019**, first among all
+   implementable schemes, 97.9 % of the genie (2.839).
+2. **It beats every simple baseline**, the periodic one and the five faculty baselines: at **71 of
+   74** sweep points it is significantly better than the *best* baseline at that point (seed-paired,
+   Holm-corrected; the exceptions are a tie at unlimited feedback and SNR −5 / −2.5 dB, where almost
+   nothing can be decoded).
+3. **Biggest gains where feedback matters most:** low SNR (+0.16 absolute, +14.5 % at 5 dB), fast users
+   (+7.1 % at 100 km/h), scarce feedback (+4.6 % at 4–5 % budget). At the default point +1.7 % over
+   periodic, which wins 0 of 20 seeds against Proposed.
+4. **Far fewer feedback bits.** To reach 90 % of the full-feedback utility, Proposed needs
+   **1.8–3.0× fewer bits** than periodic at every speed from 3 to 100 km/h.
+5. **Scales to 500 users.** With 33 PRBs per user, the per-user gain (+1.8 %) and the 98 % of genie are
+   flat from K = 8 to 500; the greedy decision takes 4.0 ms at K = 500 vs 13.2 ms for the DP (Python).
+6. **Critical users are protected better.** Of the critical-user slots where success is physically
+   possible, Proposed fails 5.6 % (target ≤ 10 %), periodic 10.7 %; every critical user meets the
+   10 % target in 20/20 seeds with Proposed, 2/20 with periodic. (16.1 % of critical slots cannot
    succeed even with the perfect beam; no scheme can fix those.)
 
 ### Default point (K = 8 users, 30 km/h, 15 dB, 256 bits/slot)
 
 | Scheme | What it is | Utility | Bits/slot | Critical failures (feasible slots) |
 |---|---|---|---|---|
-| Exact | genie: knows the true outcome of every option (not implementable) | 2.833 | 20 | 1.1 % |
-| full_feedback | everyone sends the largest report (4× over budget, reference) | 2.798 | 1024 | 4.0 % |
-| **Proposed** | **greedy scheduler on the learned value estimate** | **2.774** | 256 | **5.4 %** |
-| Proposed_risk | Proposed + virtual queue for critical users (S5) | 2.773 | 256 | 5.2 % |
-| Baseline | periodic round robin, 64-bit reports | 2.729 | 256 | 10.5 % |
-| fill_importance / fill_age / fill_periodic | faculty baselines (S5) | 2.684 / 2.674 / 2.622 | 256 | 19.4 / 15.8 / 20.7 % |
-| Proposed_plugin | the old estimator (before S4) | 1.250 | 0 | 72.1 % |
+| Exact | genie: knows the true outcome of every option (not implementable) | 2.839 | 20 | 1.1 % |
+| full_feedback | everyone sends the largest report (4× over budget, reference) | 2.804 | 1024 | 4.1 % |
+| **Proposed** | **greedy scheduler on the learned value estimate** | **2.780** | 256 | **5.6 %** |
+| Proposed_risk | Proposed + virtual queue for critical users (S5) | 2.778 | 256 | 5.5 % |
+| Baseline | periodic round robin, 64-bit reports | 2.732 | 256 | 10.7 % |
+| fill_importance / fill_age / fill_periodic | faculty baselines (S5) | 2.689 / 2.681 / 2.625 | 256 | 19.6 / 15.9 / 21.0 % |
+| Proposed_plugin | the old estimator (before S4) | 1.232 | 0 | 74.8 % |
 
-Higher utility is better (maximum ≈ 2.84 = perfect beams for everyone). Full table with confidence
-intervals: [`results/final_20261103/summary.md`](results/final_20261103/summary.md).
+Higher utility is better (maximum ≈ 2.85 = perfect beams for everyone). Full table with confidence
+intervals: [`results/final_20261116/summary.md`](results/final_20261116/summary.md); per-sweep comparison
+with the best baseline: `results/final_20261116/analysis/summary.md`. The S7 run (10 seeds, 29 points) is
+kept unchanged in `results/final_20261103/` (config `configs/archive/final_20261103.yaml`).
 
 ### Before → after (same simulator, same test seeds)
 
@@ -73,18 +82,18 @@ red dashed line = 10 % target):
 
 ### Proposed vs all simple baselines
 
-![Proposed vs eight baselines](figures/final_20261103/base01_utility_vs_budget.png)
+![Proposed vs eight baselines](figures/final_20261116/base01_utility_vs_budget.png)
 
 ### Feedback needed for 90 % of full-feedback utility
 
-![bits to target](figures/final_20261103/fig10_bits_to_target_vs_speed.png)
+![bits to target](figures/final_20261116/fig10_bits_to_target_vs_speed.png)
 
 ### Where to find every result
 
 | What | Where |
 |---|---|
-| Final numbers (all schemes, all sweeps) | `results/final_20261103/` (`summary.md`, `sweep_*.csv`, `default_runs.csv`, `sensitivity.md`) |
-| Final figures (PNG) | `figures/final_20261103/` (list below) |
+| Final numbers (all schemes, all sweeps) | `results/final_20261116/` (S8; S7 run: `results/final_20261103/`) (`summary.md`, `sweep_*.csv`, `default_runs.csv`, `sensitivity.md`) |
+| Final figures (PNG) | `figures/final_20261116/` (S8; S7: `figures/final_20261103/`) |
 | Before / after comparisons | `figures/before_after/` (8 figures; rebuilt by `research/tools/make_before_after.py`) |
 | Measured 5G quality curves | `data/q_curves.csv`, `figures/q_curves_validation.png`, `figures/calib_q.png` |
 | Faculty track (main track) results | `research/faculty_TaskVoCSI_v2/results/`, analysis in `research/S2_analysis/` |
@@ -111,7 +120,7 @@ python -m venv ../venvs/tvcsi
 
 The first test run fits the learned estimator (2–5 min, deterministic, cached in `results/estimators/`).
 
-**Reproduce the final results** (about 40 min on 8 cores; writes to new folders if you change
+**Reproduce the final results** (about 3 h on 16 cores, see [`REPRODUCE.md`](REPRODUCE.md); writes to new folders if you change
 `paths` in the config, see `research/logs/review_S3_S7/REVIEW.md`):
 
 ```bash
@@ -153,11 +162,13 @@ scripts/                       measure_q (5G link-level curves), fit_estimator, 
 data/                          measured quality curves, carrier choice, trained model weights
 tests/                         pytest suite
 results/
-  final_20261103/              FINAL results (CSV + summary.md)
+  final_20261116/              FINAL results, S8 (CSV + summary.md + analysis/)
+  final_20261103/              S7 results (kept)
   estimators/                  learned-estimator cache reports (the .joblib files are rebuilt)
   tvcsi_table.json             plug-in regret table (used by the *_plugin ablations and tests)
 figures/
-  final_20261103/              FINAL figures (PNG)
+  final_20261116/              FINAL figures, S8 (PNG)
+  final_20261103/              S7 figures (kept)
   before_after/                Phase 2 vs final, side by side
   calib_q.png, q_curves_validation.png   quality-curve figures (Phase 2, still current)
 research/                      staged research work S0-S7
@@ -215,17 +226,17 @@ its source: ASSUMPTIONS.md (Phase 2, P13–P24).
 
 * **Estimator** (`src/tvcsi/estimator.py`): an ExtraTrees regressor predicts, per user and feedback
   mode, the expected task quality and the outage probability from gNB-side features only. Trained on
-  train seeds 3000–3019, tuned on validation seeds 2000–2004, reported on test seeds 1000–1009; frozen
+  train seeds 3000–3019, tuned on validation seeds 2000–2004, reported on test seeds 1000–1019 (S7: 1000–1009); frozen
   and reused at every sweep point.
 * **Trained models** (`src/tvcsi/models/trained.py`, weights `data/models/s6_models.npz`): a 4-bit
   progressive CSI codec (adopted) and a GRU beam predictor (it ties "reuse the last beam", so
   persistence is kept). `models: trained` in the config switches them on. Training data can also be
   exported with `python scripts/export_dataset.py` (`results/dataset/`, not in git).
 
-## Figures (`figures/final_20261103/`)
+## Figures (`figures/final_20261116/`; same names in `figures/final_20261103/` for S7)
 
 Defaults unless varied: K = 8, M = B = 32 beams, 30 km/h, 15 dB, 25 % critical users, budget 25 %,
-T = 2000 slots, 10 test seeds; bands = 95 % t-intervals.
+T = 2000 slots, 20 test seeds (S7: 10); band and error bars = 95 % t-intervals on every curve.
 
 | File | Shows |
 |---|---|
@@ -242,13 +253,14 @@ T = 2000 slots, 10 test seeds; bands = 95 % t-intervals.
 | fig14 | solver run time vs number of users |
 | fig15 | objective of problem P1 (utility minus feedback, switching and risk penalties) vs budget |
 | fig16 | worst critical user's violation rate vs speed and budget (10 % target) |
+| fig17, base06, fig18 | S8 scaled system (K = 8 … 500, 33 PRBs per user): per-user utility (main schemes / all baselines), critical violations |
 
 ## Documentation map
 
 | Question | Read |
 |---|---|
 | How do I continue the project? | `research/HANDOFF.md` |
-| What did each stage do and find? | `research/checkpoints/S0…S7_checkpoint.md` |
+| What did each stage do and find? | `research/checkpoints/S0…S8_checkpoint.md` |
 | Final results and limitations | `research/S7_final_report.md` |
 | Why this parameter value? | `ASSUMPTIONS.md` |
 | How were the results reviewed? | `research/logs/review_S3_S7/REVIEW.md`, `research/logs/review_codex/README.md` |

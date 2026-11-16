@@ -14,16 +14,14 @@
 \graphicspath{{figures/}}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{\sc e}\kern-.125em X}}
-\newcommand{\TBD}[1]{\textcolor{red}{#1}}   % placeholder: number to be filled from the final run
 
 \begin{document}
 
 \title{Task-Value-Aware CSI Feedback Scheduling for 5G NR Massive-MIMO Downlink with Measured Link-Level Task Quality}
 
-\author{\IEEEauthorblockN{Author 1, Author 2, Author 3, Author 4}
-\IEEEauthorblockA{\textit{Department, Institute}\\
-City, Country \\
-email addresses}}
+\author{\IEEEauthorblockN{Sairam Kesanapalli, Durgesh Janapareddy, Maruthi, Jeevan, Abhiram, Tharun}
+\IEEEauthorblockA{\textit{Department, Institute (to be completed)}\\
+City, Country}}
 
 \maketitle
 
@@ -39,12 +37,12 @@ quality curves, because it evaluates a saturating curve at the mean beam loss an
 feedback. We replace it with a learned per-mode quality estimator that uses only base-station-side
 information (predicted beam gains, report age, last mode, message type) and schedule with a greedy
 marginal-value rule on the upper concave hull of each user's value curve, which matches the exact
-multiple-choice-knapsack optimum within \TBD{0.0x}\,\% at a fraction of its cost. Over 20 held-out channel
-realizations, the proposed scheduler beats eight simple baselines, including five age-, uncertainty-,
-importance- and channel-aware rules, at \TBD{xx} of \TBD{yy} operating points (seed-paired tests,
-Holm-corrected), reaches \TBD{98}\,\% of a genie scheduler, needs at least \TBD{2.4--3.4}$\times$ fewer feedback
-bits than periodic reporting for the same utility, scales to 500 users, and keeps critical users'
-avoidable violations below a 10\,\% target at moderate budgets.
+multiple-choice-knapsack optimum on the same estimates to within 0.002\,\% at 30--50\,\% of its run time. Over 20 held-out channel realizations, the proposed scheduler beats the best of eight simple
+baselines, including five age-, uncertainty-, importance- and channel-aware rules, at 71 of 74 operating
+points (seed-paired tests, Holm-corrected; the three exceptions are ties at full budget and at
+$-5$/$-2.5$\,dB SNR). It reaches 98\,\% of a genie scheduler, needs 1.8--3.0$\times$ fewer feedback bits
+than periodic reporting to reach 90\,\% of full-feedback utility, keeps its gain unchanged from 8 to 500
+users, and meets a 10\,\% critical-violation target with a quarter of the budget periodic reporting needs.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -280,7 +278,8 @@ Parameter & Value\\
 \midrule
 Antennas / beams $M$, $B$ & 32 / 32 (ULA, DFT codebook)\\
 Users $K$, paths $P$ & 8, 3\\
-Carrier, slot & 3.5\,GHz, 50\,MHz (270 PRB), $T_s=1$\,ms\\
+Carrier & 3.5\,GHz, 50\,MHz, 15\,kHz SCS (270 PRB)\\
+Slot, PDSCH & $T_s=1$\,ms, 12 symbols, 12 DMRS RE/PRB\\
 Speed, SNR, pilot SNR & 30\,km/h, 15\,dB, 20\,dB\\
 Report sizes $C_m$ & 0, 32, 64, 128 bits (4 bits/value)\\
 Budget $C^{\mathrm{FB}}_{\max}$ & $0.25\,KC_3=256$ bits/slot\\
@@ -294,25 +293,208 @@ Slots, warm-up, test seeds & 2000, 100, 20\\
 % ======================================================================================================
 \section{Results and Discussion}\label{sec:results}
 
-\TBD{[Filled from results/final\_20261116 after the S8 run.]}
+All numbers below come from \texttt{results/final\_20261116} (5080 simulations: 254 configurations
+$\times$ 20 test seeds); every value is the mean over seeds with its 95\,\% confidence interval.
+
+\subsection{Measured task quality}
+Fig.~\ref{fig:quality}(a) shows the measured $Q_\tau(\gamma)$ at the default allocation of 33 PRBs per user.
+The three message types have cliffs at different SINRs because their payloads need different MCSs; the
+1200-byte critical message is the most demanding. The measured BLER agrees with pre-computed link tables to
+0.29\,dB on average (max.\ 0.98\,dB over 16 curves) and lies 1.0--2.2\,dB above the finite-blocklength
+bound, as expected for a practical LDPC code. The measured curves are far steeper than a logistic model
+(dotted), and the SINR of the true best beam (grey histogram) lies largely above the critical cliff at
+8\,dB, so most users sit on the flat top of the curve and only beam errors push them over the edge.
+Fig.~\ref{fig:quality}(b) shows the consequence: the mean quality of critical messages falls steadily with
+the beam regret, whereas normal and background messages are insensitive until the regret exceeds about
+0.85. Feedback is therefore valuable for few users per slot, and which users these are changes from slot
+to slot; this is the case where a value-aware scheduler should help most.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{calib_q.png}
+\caption{Measured task quality at the default point. (a) $Q=1-\mathrm{BLER}$ versus SINR for the three
+message types (points: measurement with exact 95\,\% Clopper--Pearson intervals; dotted: logistic model
+used before the measurement; grey: distribution of the true best-beam SINR). (b) Mean quality versus beam
+regret (band and error bars: 95\,\% CI over 64 users).}
+\label{fig:quality}
+\end{figure*}
+
+\subsection{Default operating point}
+Table~\ref{tab:default} lists all schemes at the default point. The proposed scheduler attains a utility
+of $2.780\pm0.019$, i.e., 97.9\,\% of the genie (Exact, $2.839$), and beats every simple baseline in all 20
+seeds (Holm-corrected $p<10^{-14}$); the closest is periodic reporting ($+0.047\pm0.004$). It even
+reaches 99.1\,\% of full feedback, which uses four times the budget. The plug-in estimator requests no
+feedback at all and therefore coincides with prediction-only ($1.232$), confirming the failure analysed
+in Section~\ref{sec:method}. Importance-only coincides with the importance-ordered fill rule, since both
+give the largest report to the most important users. Optimised (exact DP on the learned estimates) and
+Proposed are statistically indistinguishable ($-0.000\pm0.001$): on the estimates, the greedy solution
+reaches 99.998\,\% of the DP value on average and is exactly optimal in 95.1\,\% of the slots. The remaining
+gap to Exact ($0.059\pm0.004$) is an information gap: the estimator sees only gNB-side features, and its
+estimated feedback gains correlate with the realised ones at only 0.13--0.28 per sample.
+
+Over all critical slots, 16.1\,\% cannot meet $Q_{\min}$ even with the true best beam. Over the
+remaining feasible slots, Proposed violates $Q_{\min}$ in 5.6\,\% of critical slots, half the rate of
+periodic reporting (10.7\,\%), and meets \eqref{eq:reliab} in all 20 seeds versus 2 of 20 for periodic.
+
+\begin{table}[t]
+\caption{Default point ($K=8$, $\beta=0.25$, 30\,km/h, 15\,dB): mean $\pm$ 95\,\% CI over 20 test seeds.
+Viol.: critical violation rate over feasible slots; \eqref{eq:reliab} met: share of seeds.}\label{tab:default}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scheme & Utility & Bits/slot & Viol. & \eqref{eq:reliab} met\\
+\midrule
+Exact (genie) & $2.839\pm0.018$ & 20.5 & 0.011 & 1.00\\
+Full feedback ($4\times$ budget) & $2.804\pm0.018$ & 1024 & 0.041 & 1.00\\
+\midrule
+\textbf{Proposed} & $\mathbf{2.780\pm0.019}$ & 256 & 0.056 & 1.00\\
+Optimised (DP on $\hat U$) & $2.779\pm0.019$ & 256 & 0.057 & 1.00\\
+Proposed-risk & $2.778\pm0.019$ & 256 & 0.055 & 1.00\\
+Proposed-no-importance & $2.773\pm0.020$ & 256 & 0.056 & 1.00\\
+\midrule
+Periodic & $2.732\pm0.020$ & 256 & 0.107 & 0.10\\
+Fill: importance & $2.689\pm0.019$ & 256 & 0.196 & 0.00\\
+Fill: age & $2.681\pm0.018$ & 256 & 0.159 & 0.00\\
+Fill: round robin & $2.625\pm0.018$ & 256 & 0.210 & 0.00\\
+SNR-threshold & $2.104\pm0.069$ & 256 & 0.405 & 0.05\\
+Fill: uncertainty & $1.977\pm0.084$ & 256 & 0.464 & 0.00\\
+Fill: channel & $1.804\pm0.090$ & 256 & 0.597 & 0.00\\
+Prediction-only / plug-in & $1.232\pm0.126$ & 0 & 0.748 & 0.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feedback budget}
+Fig.~\ref{fig:budget} sweeps the budget from 0.04 to 1 of $KC_3$. Proposed is best at every budget below
+full feedback, with the largest gains when bits are scarce ($+0.11$, i.e., $+4.6$\,\%, over the best simple
+baseline at $\beta\le0.05$). At $\beta=1$ every user can send the largest report and all budget-filling
+rules coincide. Because reports come in multiples of 32 bits, budgets that admit the same number of 32-bit
+units give identical results (0.04/0.05 and 0.125/0.15). Periodic reporting collapses at small budgets:
+its period $\lceil KC_2/C^{\mathrm{FB}}_{\max}\rceil$ does not divide $K$ there, and its collision rule
+always drops the same users, who then never report. The uncertainty- and channel-ordered fill rules lose
+because they spend the budget on users whose beam margin or link is weak, which are not the users whose
+task value is at stake.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{calib_q.png}
-\caption{Measured task-quality curves $Q=1-\mathrm{BLER}$ at the default point (points: measurement with
-exact 95\,\% binomial intervals) and the resulting mean quality versus beam regret.}
-\label{fig:quality}
+\includegraphics[width=\columnwidth]{base01_utility_vs_budget.png}
+\caption{Utility versus feedback budget: Proposed, Proposed-risk and the simple baselines (mean and 95\,\%
+CI over 20 seeds).}
+\label{fig:budget}
 \end{figure}
 
-\begin{table}[t]
-\caption{Default point (mean $\pm$ 95\,\% CI over 20 test seeds)}\label{tab:default}
-\centering\footnotesize
-\TBD{table from results/final\_20261116/analysis/default\_table.csv}
-\end{table}
+\subsection{Mobility and SNR}
+Fig.~\ref{fig:speed} shows that faster users make prediction worse and feedback more valuable. From 3 to
+100\,km/h the utility of periodic reporting falls by 8.8\,\% (2.78 to 2.54), that of Proposed by only
+3.5\,\% (2.82 to 2.72); the gain over the best baseline grows from $+0.010$ to $+0.180$ ($+7.1$\,\%).
+Fig.~\ref{fig:bits} turns this into feedback cost: the budget needed to reach 90\,\% of the full-feedback
+utility is 1.8--3.0$\times$ smaller for Proposed than for periodic reporting at every speed. Up to
+30\,km/h Proposed already reaches the target at the smallest budget tested, so the ratio there is a lower
+bound.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig03_utility_vs_speed.png}
+\caption{Utility versus user speed (mean and 95\,\% CI over 20 seeds).}
+\label{fig:speed}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig10_bits_to_target_vs_speed.png}
+\caption{Budget fraction needed to reach 90\,\% of the full-feedback utility (per-seed crossing,
+mean and 95\,\% CI).}
+\label{fig:bits}
+\end{figure}
+
+The SNR sweep (Fig.~\ref{fig:snr}) shows where the gains are largest. Above 20\,dB all users are far above
+every cliff, any beam works, and all schemes converge to the maximum of 3. Between 2.5 and 7.5\,dB the
+critical and normal cliffs fall inside the SINR range, and Proposed gains $+0.11$ to $+0.16$ over the best
+baseline in absolute utility ($+7$ to $+19$\,\%). Below 0\,dB almost nothing can be decoded; at $-5$ and
+$-2.5$\,dB the differences are not significant. The genie gap is largest at low SNR (e.g., 1.73 versus
+1.29 at 5\,dB): there, knowing \emph{which} slots are recoverable is worth more than any estimate based on
+gNB-side features can capture.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig05_utility_vs_snr.png}
+\caption{Utility versus SNR (mean and 95\,\% CI over 20 seeds).}
+\label{fig:snr}
+\end{figure}
+
+\subsection{Number of users and scaling to 500 users}
+With a shared 270-PRB carrier ($K=2$--$16$), the per-user utility falls as each user's bandwidth shrinks,
+and Proposed beats the best simple baseline at all 10 values ($+0.4$ to $+2.2$\,\%). To test larger systems
+we keep 33 PRBs per user and scale the carrier and the budget with $K$. Fig.~\ref{fig:scaled} shows that
+the per-user utility and the gain are flat from 8 to 500 users: Proposed achieves $0.3477$ per user at
+$K=500$ versus $0.3414$ for periodic reporting ($+1.84$\,\%, all 20 seeds) and 98.1\,\% of the genie, and
+the feasible critical-violation rate stays at 5.5\,\% versus 10.5\,\%. The decision runs in 4.0\,ms per
+slot at $K=500$ for greedy versus 13.2\,ms for the DP in our Python implementation
+(Fig.~\ref{fig:runtime}); greedy grows about linearly in $K$ and the DP faster, since the budget also
+grows with $K$. Neither is optimized code, but the ratio carries over.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig17_utility_vs_users_scaled.png}
+\caption{Per-user utility versus $K$ from 8 to 500 (33 PRBs per user, budget $\beta KC_3$; mean and
+95\,\% CI over 20 seeds).}
+\label{fig:scaled}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig14_runtime_vs_K.png}
+\caption{Run time of one slot decision versus $K$ for greedy, DP, exhaustive search ($K\le10$) and periodic
+reporting (Python implementation, Intel i7-13620H; mean and 95\,\% CI over 10 seeds $\times$ 50 random instances).}
+\label{fig:runtime}
+\end{figure}
+
+\subsection{Reliability of critical users}
+Fig.~\ref{fig:viol} shows the critical violation rate versus budget. Over the feasible slots, Proposed
+meets the target $\epsilon=0.1$ from $\beta=0.125$ (8.9\,\%) and Proposed-risk from $\beta=0.1$
+(9.1\,\%); periodic reporting needs $\beta=0.5$ (6.1\,\%; 10.7\,\% at $\beta=0.25$--$0.4$). The virtual queue
+helps where the budget is tight (15.1\,\% to 10.1\,\% at $\beta=0.075$) and costs only $0.002$ in utility
+at the default point; with ample budget the two coincide.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig12_violation_vs_budget.png}
+\caption{Critical-user violation rate versus budget: (a) over all critical slots, with the true best-beam
+oracle as floor; (b) over slots in which the true best beam meets $Q_{\min}$, with the target
+$\epsilon=0.1$ (mean and 95\,\% CI over 20 seeds).}
+\label{fig:viol}
+\end{figure*}
+
+\subsection{Critical-user share and summary}
+The gain grows with the share of critical users, from $+0.6$\,\% with none to $+2.9$\,\% when all users
+are critical, because critical messages sit on the steepest cliff. Over all six sweeps Proposed wins
+significantly at 71 of 74 points; the gain never reverses significantly anywhere. Optimised and Proposed
+differ by at most 0.004 at any point; the DP is significantly better than greedy nowhere and significantly
+worse at 5 of 67 sweep points, because optimizing an imperfect estimate exactly does not make the true
+utility higher.
+
+\textbf{Sensitivity to the evaluation parameters.} The weights $\lambda_F,\lambda_B,\lambda_R$ of
+\eqref{eq:p1} have no standard value. Varying each one at a time ($\lambda_F\in[0,0.002]$,
+$\lambda_B\in[0,0.1]$, $\lambda_R\in[0,0.2]$) leaves the ranking unchanged: Proposed has a higher P1
+objective than periodic reporting by 0.06--0.08 at every value. Scaling all payloads by 0.25--2 changes the
+payload-miss rate of \eqref{eq:payload} but not the ranking (Proposed 0.5--2.6\,\% versus periodic
+0.8--3.6\,\% over feasible slots). A stricter tolerance $\epsilon=0.05$ is met by Proposed in 2 of 20 seeds
+and by periodic reporting in none; $\epsilon=0.01$ is met only by the genie (2 of 20).
 
 % ======================================================================================================
 \section{Conclusion}
-\TBD{[After results.]}
+We studied which users of an FDD massive-MIMO downlink should report CSI, and how precisely, when the
+objective is delivered task value measured over a 5G NR PDSCH chain. On such measured, cliff-shaped quality
+curves the plug-in estimate of the value of feedback collapses to zero, and a scheduler built on it never
+requests feedback. A learned per-mode quality estimator using only gNB-side features, combined with a
+greedy marginal-value rule on each user's concave value hull, fixes this. With the same feedback budget, it
+beats eight simple baselines at 71 of 74 operating points, reaches 98\,\% of a genie scheduler, needs
+1.8--3.0$\times$ fewer bits than periodic reporting for the same utility, halves the avoidable violations
+of critical users, and keeps these properties unchanged up to 500 users at about a third of the run time
+of an exact knapsack solver. The remaining 2\,\% gap to the genie is an estimation gap: future work should
+improve the estimator, for example with uplink side information or online adaptation, and should test the
+scheduler with measured channels and multi-user precoding instead of one user per resource block.
 
 \section*{Acknowledgment}
 We thank our course instructor for the review of an earlier version of this work and for a reference

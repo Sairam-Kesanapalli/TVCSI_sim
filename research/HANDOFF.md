@@ -1,6 +1,6 @@
 # HANDOFF — start here (for collaborators and their AI agents)
 
-**Last updated: 2026-11-03, after S7: all stages S0–S7 done. Final report: `S7_final_report.md`; checkpoint: `checkpoints/S7_checkpoint.md`.**
+**Last updated: 2026-11-16, after S8 (faculty revision): all stages S0–S8 done. Latest results: `results/final_20261116/`; paper draft: `paper/` (then Google Deep Review rounds, `paper/revisions/revision_report.md`); checkpoint: `checkpoints/S8_checkpoint.md`; exact commands: `REPRODUCE.md`. S7 report: `S7_final_report.md`.**
 
 This file is the entry point for anyone continuing the project on another computer. It says what
 the project is, what is finished, where every piece of earlier work lives, which rules apply, and

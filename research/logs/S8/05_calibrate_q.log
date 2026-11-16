@@ -1,0 +1,4 @@
+model = measured, snr_db = 15.0, K = 8, 33 PRBs per user; best-beam SINR p10 / median = 6.9 / 11.2 dB
+  critical   measured: Q=0.5 at   7.90 dB, Q=0.8 at   8.03 dB | legacy: Q=0.8 at  16.10 dB | best beam reaches Q_min in  83.7% of slots
+  normal     measured: Q=0.5 at  -1.88 dB, Q=0.8 at  -1.75 dB | legacy: Q=0.8 at  12.10 dB | best beam reaches Q_min in  99.9% of slots
+  background measured: Q=0.5 at  -6.17 dB, Q=0.8 at  -5.95 dB | legacy: Q=0.8 at   8.10 dB | best beam reaches Q_min in 100.0% of slots

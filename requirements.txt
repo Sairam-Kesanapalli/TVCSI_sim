@@ -1,0 +1,15 @@
+# Exact versions used for the reported results (Python 3.13.2, Windows 11, 16-thread CPU).
+# Install:   python -m pip install -r requirements.txt   then   python -m pip install -e .
+# Simulator, figures, tests and the learned estimator need only these:
+numpy==2.5.4
+scipy==1.18.1
+pandas==3.1.0
+matplotlib==3.11.2
+PyYAML==6.0.3
+scikit-learn==1.9.1
+joblib==1.6.0
+pytest==9.2.0
+#
+# OPTIONAL, only to re-measure the 5G NR task-quality curves (scripts/measure_q.py, GPU recommended)
+# or to re-train the codec / GRU (scripts/train_models.py). The committed data/q_curves.csv and
+# data/models/s6_models.npz make them unnecessary for reproducing the results. See requirements-linklevel.txt.

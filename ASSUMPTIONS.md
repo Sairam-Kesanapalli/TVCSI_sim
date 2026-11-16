@@ -383,6 +383,44 @@ differ, the prompt was followed.
     `results/final_20261103/`, `figures/final_20261103/`; the Phase 2 results were left untouched
     (since the 2026-11-04 clean-up they are in `deprecated/phase2_results/`). One frozen estimator (the trained-models one, fitted at the default
     point) serves every sweep point (item 58). The final report is `research/S7_final_report.md`.
+    Since S8 this configuration is kept, self-contained, as `configs/archive/final_20261103.yaml`.
+
+## Stage S8: faculty revision (2026-11-16)
+
+The faculty asked for (i) smoother curves with more x-points and more samples, (ii) a 95 % confidence
+interval on every plot, (iii) larger x-values where possible (e.g. 500 users, scaled input size).
+
+75. **Denser grids, more samples.** Budget 15 points (0.04-1), users 10 points (K = 2-16), speed 13
+    points (3-100 km/h), critical share 12 points (0-1), SNR 17 points (-5 to 35 dB); fig10's
+    speed x budget grid follows (195 points). **20 test seeds** (1000-1019) instead of 10; the new seeds
+    1010-1019 were never used for training or tuning (train 3000-3019, validation 2000-2004).
+    *Why the grid edges:* the budget starts at 0.04 because 0.025 x K x 128 = 25.6 bits is below the
+    smallest report (32 bits), where every scheme trivially ties; speed stops at 100 km/h because the
+    Jakes AR(1) coefficient rho = J0(2 pi f_D Ts) crosses zero near 110 km/h at 3.5 GHz and 1 ms
+    (rho = 0.20 at 100 km/h, -0.02 at 120 km/h), beyond which the channel model is not physical.
+76. **New measured curves for the shared-carrier user sweep.** K = 3, 5, 10, 14 need 90, 54, 27 and 19
+    PRBs per user: 12 new curves measured with the unchanged Phase 2 procedure
+    (`research/logs/S8/01_measure_q_curves.log`, 297 s on an RTX 4060 laptop GPU); the 18 existing
+    curves are bit-identical. The shared-carrier sweep cannot go beyond K = 16 meaningfully: with
+    floor(270 / K) PRBs the 1200-byte critical payload stops fitting any MCS.
+77. **Scaled system up to 500 users** (`sweeps.users_scaled`). K in {8, 16, 32, 64, 128, 256, 500}; every
+    user keeps the default 33 PRBs (`radio.carrier_prbs = 33 K`, i.e. the bandwidth grows with K) and the
+    feedback budget stays 0.25 K C_3, so per-user quantities are comparable across K and no new quality
+    curve is needed. Run with fewer schemes (the main schemes, Proposed_risk and the faculty baselines;
+    no plug-in ablation) and 2 parallel workers (a K = 500 run needs ~1.6 GB). This is a scalability
+    test of the scheduler and the shared feedback budget, not a single-carrier deployment.
+78. **95 % CI on every figure.** Curves: mean over seeds with a Student-t interval drawn as a band and as
+    error bars with caps (`plots.draw_ci`). fig13 (CDF): the CDF of each seed on a common grid, mean and
+    t-interval across seeds. fig14 (runtime): t-interval over 10 timing seeds. Measured BLER / Q points
+    (`calib_q`, `q_curves_validation`): exact Clopper-Pearson binomial interval of n_errors / n_blocks
+    (`metrics.binomial_ci`). fig10: t-interval of the per-seed crossings (only where every seed reaches
+    the target).
+79. **Estimator training grid extended** to the new ranges (speed 3-100 km/h, SNR -5 to 35 dB, K = 2-16
+    including the new PRB allocations); still train / validation seeds only, still frozen and reused at
+    every sweep point. Validation (5 seeds): MAE 0.120, gain correlation 0.32 / 0.38 / 0.40 for modes
+    1-3 (chosen min_samples_leaf = 100).
+80. **Final configuration** `configs/final.yaml` = default + trained codec / persistence + output folders
+    `results/final_20261116/`, `figures/final_20261116/` (`research/logs/S8/make_final_config.py`).
 
 ## Parameter values: what, why, how, where
 

@@ -100,8 +100,7 @@ def main() -> None:
     fig.suptitle(f"Task-quality model at the default point (SNR = {cfg['link']['snr_db']:g} dB, "
                  f"K = {cfg['system']['K']}, {prbs_per_user(cfg)} PRBs per user)", fontsize=11)
     footnote(fig, "measured: Q = 1 - BLER of the type's payload, 5G NR PDSCH link-level simulation "
-                  "(scripts/measure_q.py); legacy: logistic of spec 3.6
-"
+                  "(scripts/measure_q.py); legacy: logistic of spec 3.6\n"
                   "(a) points: measured, error bars = exact 95% binomial CI; (b) band and error bars = 95% CI over 64 users")
     fig.tight_layout()
     stamp_dummy(fig, cfg)
