@@ -1,0 +1,111 @@
+30 curves for carrier_prbs = 270, K in [2, 3, 4, 5, 6, 8, 10, 12, 14, 16]: 18 already saved, 12 to measure
+  preflight critical   n_prb= 54: MCS 11 bg1 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight critical   n_prb= 90: MCS  6 bg1 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight critical   n_prb= 27: MCS 18 bg1 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight critical   n_prb= 19: MCS 22 bg1 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight normal     n_prb= 90: MCS  0 bg2, repetition x1.69 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight background n_prb= 90: MCS  0 bg2, repetition x1.69 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight normal     n_prb= 54: MCS  2 bg2, repetition x1.06 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight background n_prb= 54: MCS  0 bg2, repetition x1.69 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight normal     n_prb= 27: MCS  5 bg2 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight background n_prb= 27: MCS  0 bg2, repetition x1.65 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight normal     n_prb= 19: MCS  7 bg2 | errors 40 dB: 0/8, -20 dB: 8/8
+  preflight background n_prb= 19: MCS  0 bg2, repetition x1.61 | errors 40 dB: 0/8, -20 dB: 8/8
+preflight OK
+    . critical/90prb: SNR  -0.25 dB  BLER 1.0000  (100 msgs, 4s)
+    . critical/27prb: SNR   9.00 dB  BLER 1.0000  (100 msgs, 4s)
+    . critical/90prb: SNR   0.00 dB  BLER 1.0000  (100 msgs, 9s)
+    . critical/27prb: SNR   9.25 dB  BLER 1.0000  (100 msgs, 8s)
+    . critical/54prb: SNR   2.75 dB  BLER 1.0000  (100 msgs, 6s)
+    . critical/54prb: SNR   3.00 dB  BLER 1.0000  (100 msgs, 12s)
+    . critical/90prb: SNR   0.25 dB  BLER 0.7850  (200 msgs, 18s)
+    . critical/27prb: SNR   9.50 dB  BLER 0.8700  (200 msgs, 17s)
+    . critical/54prb: SNR   3.25 dB  BLER 1.0000  (100 msgs, 18s)
+    . critical/54prb: SNR   3.50 dB  BLER 1.0000  (100 msgs, 25s)
+    . critical/54prb: SNR   3.75 dB  BLER 1.0000  (100 msgs, 31s)
+    . critical/27prb: SNR   9.75 dB  BLER 0.2120  (500 msgs, 37s)
+    . critical/54prb: SNR   4.00 dB  BLER 0.7550  (200 msgs, 43s)
+    . critical/90prb: SNR   0.50 dB  BLER 0.0380  (1000 msgs, 63s)
+    . critical/27prb: SNR  10.00 dB  BLER 0.0100  (1000 msgs, 79s)
+    . critical/90prb: SNR   0.75 dB  BLER 0.0000  (1000 msgs, 109s)
+  [1/12] critical   n_prb= 90: MCS  6 (Qm=2, R=0.438), TBS 10504, 2 CB, 5 points, BLER=0.1 at 0.48 dB  [124s]
+    . critical/54prb: SNR   4.25 dB  BLER 0.0580  (1000 msgs, 104s)
+    . critical/19prb: SNR  12.75 dB  BLER 1.0000  (100 msgs, 2s)
+    . critical/27prb: SNR  10.25 dB  BLER 0.0000  (1000 msgs, 120s)
+  [2/12] critical   n_prb= 27: MCS 18 (Qm=6, R=0.455), TBS 9736, 2 CB, 6 points, BLER=0.1 at 9.89 dB  [138s]
+    . critical/19prb: SNR  13.00 dB  BLER 1.0000  (100 msgs, 4s)
+    . critical/19prb: SNR  13.25 dB  BLER 0.8250  (200 msgs, 7s)
+    . normal/90prb: SNR  -7.25 dB  BLER 1.0000  (100 msgs, 2s)
+    . normal/90prb: SNR  -7.00 dB  BLER 1.0000  (100 msgs, 4s)
+    . normal/90prb: SNR  -6.75 dB  BLER 1.0000  (100 msgs, 6s)
+    . critical/19prb: SNR  13.50 dB  BLER 0.1783  (600 msgs, 19s)
+    . normal/90prb: SNR  -6.50 dB  BLER 0.9850  (200 msgs, 10s)
+    . normal/90prb: SNR  -6.25 dB  BLER 0.5400  (200 msgs, 15s)
+    . critical/19prb: SNR  13.75 dB  BLER 0.0120  (1000 msgs, 39s)
+    . normal/90prb: SNR  -6.00 dB  BLER 0.0740  (1000 msgs, 37s)
+    . critical/54prb: SNR   4.50 dB  BLER 0.0000  (1000 msgs, 163s)
+  [3/12] critical   n_prb= 54: MCS 11 (Qm=4, R=0.369), TBS 10504, 2 CB, 8 points, BLER=0.1 at 4.23 dB  [183s]
+    . critical/19prb: SNR  14.00 dB  BLER 0.0000  (1000 msgs, 60s)
+  [4/12] critical   n_prb= 19: MCS 22 (Qm=6, R=0.650), TBS 9736, 2 CB, 6 points, BLER=0.1 at 13.62 dB  [69s]
+    . background/90prb: SNR  -7.25 dB  BLER 1.0000  (100 msgs, 2s)
+    . background/90prb: SNR  -7.00 dB  BLER 1.0000  (100 msgs, 4s)
+    . background/90prb: SNR  -6.75 dB  BLER 1.0000  (100 msgs, 6s)
+    . background/90prb: SNR  -6.50 dB  BLER 0.9750  (200 msgs, 10s)
+    . normal/90prb: SNR  -5.75 dB  BLER 0.0010  (1000 msgs, 58s)
+  [5/12] normal     n_prb= 90: MCS  0 (Qm=2, R=0.117), TBS 2792, 1 CB, 7 points, BLER=0.1 at -6.01 dB  [65s]
+    . normal/54prb: SNR  -5.00 dB  BLER 1.0000  (100 msgs, 2s)
+    . normal/54prb: SNR  -4.75 dB  BLER 1.0000  (100 msgs, 4s)
+    . background/90prb: SNR  -6.25 dB  BLER 0.6700  (200 msgs, 14s)
+    . background/54prb: SNR  -7.25 dB  BLER 1.0000  (100 msgs, 1s)
+    . normal/54prb: SNR  -4.50 dB  BLER 0.9850  (200 msgs, 8s)
+    . background/54prb: SNR  -7.00 dB  BLER 1.0000  (100 msgs, 3s)
+    . background/54prb: SNR  -6.75 dB  BLER 1.0000  (100 msgs, 4s)
+    . normal/54prb: SNR  -4.25 dB  BLER 0.6500  (200 msgs, 12s)
+    . background/54prb: SNR  -6.50 dB  BLER 0.9200  (200 msgs, 7s)
+    . background/54prb: SNR  -6.25 dB  BLER 0.5167  (300 msgs, 11s)
+    . background/90prb: SNR  -6.00 dB  BLER 0.0700  (1000 msgs, 36s)
+    . background/54prb: SNR  -6.00 dB  BLER 0.1070  (1000 msgs, 24s)
+    . normal/54prb: SNR  -4.00 dB  BLER 0.1060  (1000 msgs, 33s)
+    . background/54prb: SNR  -5.75 dB  BLER 0.0090  (1000 msgs, 37s)
+    . background/90prb: SNR  -5.75 dB  BLER 0.0010  (1000 msgs, 58s)
+  [6/12] background n_prb= 90: MCS  0 (Qm=2, R=0.117), TBS 2792, 1 CB, 7 points, BLER=0.1 at -6.01 dB  [67s]
+    . normal/27prb: SNR  -1.25 dB  BLER 1.0000  (100 msgs, 1s)
+    . normal/54prb: SNR  -3.75 dB  BLER 0.0000  (1000 msgs, 54s)
+  [7/12] normal     n_prb= 54: MCS  2 (Qm=2, R=0.188), TBS 2664, 1 CB, 6 points, BLER=0.1 at -3.99 dB  [62s]
+    . normal/27prb: SNR  -1.00 dB  BLER 0.9850  (200 msgs, 2s)
+    . normal/27prb: SNR  -0.75 dB  BLER 0.7400  (200 msgs, 4s)
+    . background/54prb: SNR  -5.50 dB  BLER 0.0000  (1000 msgs, 49s)
+  [8/12] background n_prb= 54: MCS  0 (Qm=2, R=0.117), TBS 1672, 1 CB, 8 points, BLER=0.1 at -5.98 dB  [54s]
+    . background/27prb: SNR  -7.00 dB  BLER 1.0000  (100 msgs, 0s)
+    . background/27prb: SNR  -6.75 dB  BLER 0.9850  (200 msgs, 1s)
+    . normal/19prb: SNR   0.50 dB  BLER 1.0000  (100 msgs, 0s)
+    . normal/19prb: SNR   0.75 dB  BLER 1.0000  (100 msgs, 1s)
+    . background/27prb: SNR  -6.50 dB  BLER 0.9300  (200 msgs, 3s)
+    . normal/19prb: SNR   1.00 dB  BLER 0.9750  (200 msgs, 2s)
+    . background/27prb: SNR  -6.25 dB  BLER 0.6900  (200 msgs, 4s)
+    . normal/19prb: SNR   1.25 dB  BLER 0.6550  (200 msgs, 2s)
+    . normal/27prb: SNR  -0.50 dB  BLER 0.1629  (700 msgs, 9s)
+    . background/27prb: SNR  -6.00 dB  BLER 0.2850  (400 msgs, 6s)
+    . normal/19prb: SNR   1.50 dB  BLER 0.1211  (900 msgs, 6s)
+    . normal/19prb: SNR   1.75 dB  BLER 0.0050  (1000 msgs, 9s)
+    . background/27prb: SNR  -5.75 dB  BLER 0.0650  (1000 msgs, 12s)
+    . normal/27prb: SNR  -0.25 dB  BLER 0.0110  (1000 msgs, 18s)
+    . normal/19prb: SNR   2.00 dB  BLER 0.0000  (1000 msgs, 14s)
+  [9/12] normal     n_prb= 19: MCS  7 (Qm=2, R=0.514), TBS 2600, 1 CB, 7 points, BLER=0.1 at 1.55 dB  [16s]
+    . background/27prb: SNR  -5.50 dB  BLER 0.0070  (1000 msgs, 17s)
+    . background/19prb: SNR  -7.00 dB  BLER 0.9950  (200 msgs, 1s)
+    . background/19prb: SNR  -6.75 dB  BLER 0.9750  (200 msgs, 1s)
+    . background/19prb: SNR  -6.50 dB  BLER 0.9150  (200 msgs, 2s)
+    . background/19prb: SNR  -6.25 dB  BLER 0.7250  (200 msgs, 3s)
+    . background/19prb: SNR  -6.00 dB  BLER 0.4467  (300 msgs, 4s)
+    . normal/27prb: SNR   0.00 dB  BLER 0.0020  (1000 msgs, 26s)
+    . background/27prb: SNR  -5.25 dB  BLER 0.0010  (1000 msgs, 23s)
+  [10/12] background n_prb= 27: MCS  0 (Qm=2, R=0.117), TBS 848, 1 CB, 8 points, BLER=0.1 at -5.79 dB  [25s]
+    . background/19prb: SNR  -5.75 dB  BLER 0.1586  (700 msgs, 6s)
+    . background/19prb: SNR  -5.50 dB  BLER 0.0350  (1000 msgs, 9s)
+    . normal/27prb: SNR   0.25 dB  BLER 0.0000  (1000 msgs, 31s)
+  [11/12] normal     n_prb= 27: MCS  5 (Qm=2, R=0.370), TBS 2664, 1 CB, 7 points, BLER=0.1 at -0.40 dB  [35s]
+    . background/19prb: SNR  -5.25 dB  BLER 0.0090  (1000 msgs, 10s)
+    . background/19prb: SNR  -5.00 dB  BLER 0.0000  (1000 msgs, 11s)
+  [12/12] background n_prb= 19: MCS  0 (Qm=2, R=0.117), TBS 608, 1 CB, 9 points, BLER=0.1 at -5.63 dB  [13s]
+wrote C:\Users\JSSR DURGESH\Documents\TVCSI_research\side_track_combined\TVCSI_combined\data\q_curves.csv from 30 curves (297s this run)

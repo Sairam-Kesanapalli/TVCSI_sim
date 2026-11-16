@@ -29,24 +29,44 @@ from .estimator import estimator_path, get_estimator, load_estimator  # noqa: E4
 from .tvcsi import TVCSITable  # noqa: E402
 
 ONE_D_SWEEPS = ("budget", "users", "speed", "critical_share", "snr")
+SCALED_SWEEPS = ("users_scaled",)       # S8: large systems, run in their own (low-memory) worker pool
+PLUGIN_ESTIMATORS = ("full", "no_confidence", "no_importance")   # schemes that need the plug-in table
 
 
 def sweep_points(cfg: dict) -> list[dict]:
-    """Every simulated configuration: the five 1-D sweeps, the default point, and the
-    speed x budget grid needed for fig 10. Each point varies only the listed parameters."""
+    """Every simulated configuration: the five 1-D sweeps, the default point, the speed x budget grid
+    needed for fig 10, and (S8) the scaled user sweep. Each point varies only the listed parameters.
+
+    A scaled sweep sets `param` to the value x and every `per_user` parameter to (its value) x x, e.g.
+    radio.carrier_prbs = 33 x K, so that every user keeps the same resources at every K."""
     all_schemes = cfg["schemes"]["main"] + cfg["schemes"]["supplementary"]
     sw = cfg["sweeps"]
-    points = [dict(sweep="default", param="", x=np.nan, x2=np.nan, overrides={}, schemes=all_schemes)]
+    points = [dict(sweep="default", param="", x=np.nan, x2=np.nan, overrides={}, schemes=all_schemes, pool="main")]
     for name in ONE_D_SWEEPS:
         for x in sw[name]["values"]:
             points.append(dict(sweep=name, param=sw[name]["param"], x=x, x2=np.nan,
-                               overrides={sw[name]["param"]: x}, schemes=all_schemes))
+                               overrides={sw[name]["param"]: x}, schemes=all_schemes, pool="main"))
     for s in sw["speed"]["values"]:
         for b in sw["budget"]["values"]:
             points.append(dict(sweep="speed_budget", param=f"{sw['speed']['param']}|{sw['budget']['param']}",
                                x=s, x2=b, overrides={sw["speed"]["param"]: s, sw["budget"]["param"]: b},
-                               schemes=cfg["schemes"]["main"] + ["full_feedback"]))
+                               schemes=cfg["schemes"]["main"] + ["full_feedback"], pool="main"))
+    for name in SCALED_SWEEPS:
+        sc = sw.get(name)
+        if not sc:
+            continue
+        for x in sc["values"]:
+            ov = {sc["param"]: x} | {k: int(v * x) for k, v in (sc.get("per_user") or {}).items()}
+            points.append(dict(sweep=name, param=sc["param"], x=x, x2=np.nan, overrides=ov,
+                               schemes=list(sc["schemes"]), pool=name))
     return points
+
+
+def needs_table(schemes: list[str], cfg: dict) -> bool:
+    """True if any scheme uses the mean-regret plug-in table (the *_plugin ablations). Points without
+    such a scheme skip the table fit, which costs as much as several simulations."""
+    from .schemes import build_scheme
+    return any(build_scheme(n, cfg).estimator in PLUGIN_ESTIMATORS for n in schemes)
 
 
 def config_key(cfg: dict) -> str:
@@ -84,11 +104,28 @@ def _fit_job(cfg: dict) -> None:
 
 
 def _sim_job(args) -> tuple[str, int, list[dict], dict | None]:
-    cfg, key, seed, schemes, keep, table, est_path = args
-    res = simulate(cfg, seed, schemes, table=table or get_table(cfg), keep_traces=keep,
+    cfg, key, seed, schemes, keep, table, est_path, use_table = args
+    if use_table and table is None:
+        table = get_table(cfg)
+    res = simulate(cfg, seed, schemes, table=table if use_table else None, keep_traces=keep,
                    estimator=load_estimator(est_path))
     traces = {n: tr["loss"] for n, tr in res.traces.items()} if keep else None
     return key, seed, metrics_rows(res), traces
+
+
+def _run_jobs(jobs: list, n_jobs: int, label: str, t0: float) -> list:
+    """Run simulations in a process pool; results come back in job order (deterministic CSVs).
+    Prints progress every ~5 % so long runs can be followed in the log."""
+    from concurrent.futures import as_completed
+    results: list = [None] * len(jobs)
+    step = max(1, len(jobs) // 20)
+    with ProcessPoolExecutor(n_jobs) as pool:
+        futs = {pool.submit(_sim_job, j): i for i, j in enumerate(jobs)}
+        for done, f in enumerate(as_completed(futs), start=1):
+            results[futs[f]] = f.result()
+            if done % step == 0 or done == len(jobs):
+                print(f"  [{label}] {done}/{len(jobs)} simulations ({time.time() - t0:.0f}s)", flush=True)
+    return results
 
 
 def run_sweeps(cfg: dict, n_jobs: int) -> None:
@@ -99,29 +136,44 @@ def run_sweeps(cfg: dict, n_jobs: int) -> None:
     # Identical configurations (e.g. K=8 in the user sweep and 30 km/h in the speed sweep are
     # both the default point) are simulated once and reported in every sweep they belong to.
     unique: dict[str, tuple[dict, list[str]]] = {}
+    pool_of: dict[str, str] = {}
     for p in points:
         pcfg = apply_overrides(cfg, p["overrides"])
         p["key"] = config_key(pcfg)
         prev = unique.get(p["key"], (pcfg, []))[1]
         unique[p["key"]] = (pcfg, sorted(set(prev) | set(p["schemes"]), key=_scheme_order(cfg)))
+        pool_of[p["key"]] = "main" if pool_of.get(p["key"]) == "main" else p["pool"]
+    use_table = {k: needs_table(s, c) for k, (c, s) in unique.items()}
 
     t0 = time.time()
     get_estimator(cfg)                     # S4: ONE frozen estimator (base config) for every point
     est_path = str(estimator_path(cfg))
-    with ProcessPoolExecutor(n_jobs) as pool:
-        if cfg["tvcsi"]["refit_per_point"]:
-            fixed_table = None   # each worker loads its point's table from the cache
-            fit_cfgs = {config_key(_table_cfg(c)): c for c, _ in unique.values()}
+    if cfg["tvcsi"]["refit_per_point"]:
+        fixed_table = None   # each worker loads its point's table from the cache
+        # S8: only configurations with a plug-in scheme need a table
+        fit_cfgs = {config_key(_table_cfg(c)): c for k, (c, _) in unique.items() if use_table[k]}
+        with ProcessPoolExecutor(n_jobs) as pool:
             list(pool.map(_fit_job, fit_cfgs.values()))
-        else:
-            fixed_table = get_table(cfg)   # one table, fitted at the default configuration
-        print(f"tables ready for {len(unique)} configurations ({time.time() - t0:.0f}s)", flush=True)
+    else:
+        fixed_table = get_table(cfg)   # one table, fitted at the default configuration
+    print(f"tables ready: {sum(use_table.values())} of {len(unique)} configurations need one "
+          f"({time.time() - t0:.0f}s)", flush=True)
 
-        default_key = next(p["key"] for p in points if p["sweep"] == "default")
-        jobs = [(c, k, seed, schemes, k == default_key, fixed_table, est_path)
-                for k, (c, schemes) in unique.items() for seed in cfg["seeds"]["test"]]
-        results = list(pool.map(_sim_job, jobs, chunksize=1))
-    print(f"{len(jobs)} simulations done ({time.time() - t0:.0f}s)", flush=True)
+    default_key = next(p["key"] for p in points if p["sweep"] == "default")
+    results = []
+    for pool_name in ["main", *SCALED_SWEEPS]:
+        keys = [k for k in unique if pool_of[k] == pool_name]
+        if not keys:
+            continue
+        # heaviest first (K x number of schemes) for load balance
+        keys.sort(key=lambda k: -unique[k][0]["system"]["K"] * len(unique[k][1]))
+        jobs = [(unique[k][0], k, seed, unique[k][1], k == default_key, fixed_table, est_path, use_table[k])
+                for k in keys for seed in cfg["seeds"]["test"]]
+        workers = n_jobs if pool_name == "main" else min(n_jobs, int(cfg["sweeps"][pool_name].get("n_jobs") or n_jobs))
+        print(f"{pool_name}: {len(keys)} configurations x {len(cfg['seeds']['test'])} seeds = {len(jobs)} "
+              f"simulations on {workers} workers", flush=True)
+        results += _run_jobs(jobs, workers, pool_name, t0)
+    print(f"{len(results)} simulations done ({time.time() - t0:.0f}s)", flush=True)
 
     by_key: dict[str, list[dict]] = {}
     traces: dict[str, list] = {}
@@ -192,6 +244,9 @@ def main() -> None:
         cfg = apply_overrides(cfg, {"sim.T": 300, "sim.warmup": 50, "seeds.test": cfg["seeds"]["test"][:2],
                                     "seeds.val": cfg["seeds"]["val"][:2], "runtime.n_seeds": 2,
                                     "runtime.n_instances": 5, "paths.results": "results/quick"})
+        if cfg["sweeps"].get("users_scaled"):
+            cfg = apply_overrides(cfg, {"sweeps.users_scaled.values": [8, 32]})   # S8: no K = 500 in a quick check
+            cfg = apply_overrides(cfg, {"runtime.K_values": [k for k in cfg["runtime"]["K_values"] if k <= 64]})
     n_jobs = cfg["sim"]["n_jobs"] or os.cpu_count()
     run_sweeps(cfg, n_jobs)
     if not args.skip_runtime:

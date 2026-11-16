@@ -1,0 +1,23 @@
+S8 part 1: faculty revision - denser sweeps, 95% CI on every plot, scaled system up to 500 users
+
+Code and configuration for the faculty's corrections (results follow in part 2):
+- configs/default.yaml: denser and wider sweeps (budget 15 points 0.04-1, users 10 points K=2-16,
+  speed 13 points 3-100 km/h, critical share 12 points 0-1, SNR 17 points -5..35 dB), 20 test
+  seeds (was 10), a scaled-system sweep K=8..500 with 33 PRBs per user, runtime benchmark up to
+  K=500, estimator training grid extended to the new ranges. Speed stops at 100 km/h: the Jakes
+  AR(1) coefficient J0(2 pi f_d Ts) crosses zero near 110 km/h at 3.5 GHz and 1 ms slots.
+- data/q_curves.csv: 12 new measured 5G NR curves (19, 27, 54, 90 PRBs) for K = 3, 5, 10, 14;
+  the 18 existing curves are unchanged.
+- src/tvcsi/plots.py: every curve shows its 95% CI twice (shaded band + error bars with caps);
+  fig13 CDF now with a CI across seeds; fig14 log K axis; new fig17, fig18, base06 (scaled system).
+- scripts/calibrate_q.py, measure_q.py: exact 95% binomial (Clopper-Pearson) CIs on measured BLER
+  points (src/tvcsi/metrics.py: binomial_ci).
+- src/tvcsi/sweep.py: scaled sweep with its own low-memory worker pool, plug-in table fitted
+  only where a plug-in scheme runs, progress logging, deterministic result order.
+- configs/archive/final_20261103.yaml: the S7 final configuration, kept self-contained;
+  research/tools/reproduce_check.py re-simulates seeds of any final run.
+- paper/: IEEE conference paper draft (results section pending).
+
+Validation: 74 tests passed; quick end-to-end run (research/logs/S8/03_quick_check.log).
+
+Co-authored-by: Durgesh Janapareddy <durgeshjanapareddy9@gmail.com>

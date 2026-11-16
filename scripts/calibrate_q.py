@@ -19,9 +19,12 @@ import numpy as np
 from tvcsi.channel import generate_channels
 from tvcsi.codebook import beam_gains, dft_codebook
 from tvcsi.config import apply_overrides, db2lin, lin2db, load_config, resolve_path
+import pandas as pd
+
 from tvcsi.importance import TYPE_NAMES
-from tvcsi.plots import CATEGORICAL, INK_2, apply_style, footnote, save, stamp_dummy
-from tvcsi.quality import build_quality, prbs_per_user
+from tvcsi.metrics import binomial_ci, t_interval
+from tvcsi.plots import CATEGORICAL, INK_2, apply_style, draw_ci, footnote, save, stamp_dummy
+from tvcsi.quality import build_quality, curve_key, prbs_per_user
 
 
 def crossing(x_db: np.ndarray, q: np.ndarray, level: float) -> float:
@@ -60,8 +63,15 @@ def main() -> None:
     ax1b.spines["right"].set_visible(False)
     ax1.set_zorder(ax1b.get_zorder() + 1)
     ax1.patch.set_visible(False)
+    curves = pd.read_csv(resolve_path(cfg, cfg["quality"]["curves"]))
     for i, name in enumerate(TYPE_NAMES):
         ax1.plot(x_db, q_meas[:, i], color=CATEGORICAL[i], label=f"{name}: measured")
+        # S8: the measured points with their exact 95 % binomial CI (Q = 1 - BLER, n_errors of n_blocks)
+        pts = curves[curves["curve"] == curve_key(cfg, name, prbs_per_user(cfg))]
+        lo, hi = binomial_ci(pts["n_errors"], pts["n_blocks"])
+        q = 1 - pts["bler"].to_numpy()
+        ax1.errorbar(pts["snr_db"], q, yerr=np.vstack([q - (1 - hi), (1 - lo) - q]), fmt="o", ms=2.5,
+                     color=CATEGORICAL[i], elinewidth=0.9, capsize=2)
         ax1.plot(x_db, q_leg[:, i], color=CATEGORICAL[i], ls=":", lw=1.4, label=f"{name}: legacy logistic")
         feas = np.mean(model(np.repeat(db2lin(best_db)[:, None], len(types), axis=1))[:, i] >= q_min)
         print(f"  {name:10s} measured: Q=0.5 at {crossing(x_db, q_meas[:, i], 0.5):6.2f} dB, Q={q_min} at "
@@ -76,8 +86,12 @@ def main() -> None:
     d = np.linspace(0, 0.99, 100)
     g_d = snr_lin * gmax[None, :] * (1 - d[:, None]) / M                # [d, samples]
     for i, name in enumerate(TYPE_NAMES):
-        qd = np.array([model(np.column_stack([g] * len(types)))[:, i].mean() for g in g_d])
+        # S8: mean over the 64 users' channel realisations, 95 % CI with the users as replicates
+        per_user = np.array([model(np.column_stack([g] * len(types)))[:, i].reshape(64, -1).mean(axis=1) for g in g_d])
+        ci = [t_interval(r) for r in per_user]
+        qd, half = np.array([c[0] for c in ci]), np.array([c[1] for c in ci])
         ax2.plot(d, qd, color=CATEGORICAL[i], label=name)
+        draw_ci(ax2, d, qd, half, CATEGORICAL[i], 0.0, 1.0, bars_every=9)
     ax2.axvline(0.5, color="#8a8985", lw=1, ls=":")
     ax2.text(0.51, 0.02, "3 dB beam loss", color=INK_2, fontsize=8, va="bottom")
     ax2.set(xlabel="beam regret $d$ (Eq. 15)", ylabel="mean task quality $Q$", ylim=(0, 1.02),
@@ -86,7 +100,9 @@ def main() -> None:
     fig.suptitle(f"Task-quality model at the default point (SNR = {cfg['link']['snr_db']:g} dB, "
                  f"K = {cfg['system']['K']}, {prbs_per_user(cfg)} PRBs per user)", fontsize=11)
     footnote(fig, "measured: Q = 1 - BLER of the type's payload, 5G NR PDSCH link-level simulation "
-                  "(scripts/measure_q.py); legacy: logistic of spec 3.6")
+                  "(scripts/measure_q.py); legacy: logistic of spec 3.6
+"
+                  "(a) points: measured, error bars = exact 95% binomial CI; (b) band and error bars = 95% CI over 64 users")
     fig.tight_layout()
     stamp_dummy(fig, cfg)
     save(fig, resolve_path(cfg, cfg["paths"]["figures"]), "calib_q", cfg["plots"]["dpi"])

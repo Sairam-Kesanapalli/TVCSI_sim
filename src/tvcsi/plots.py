@@ -164,13 +164,24 @@ def draw_curves(ax, agg: pd.DataFrame, schemes: list[str], cfg: dict, unit_inter
                 label=scheme_label(name, cfg), markeredgecolor="white", markeredgewidth=0.8)
         if name == "BestBeam_oracle":   # a reference floor, drawn without a band
             continue
-        half = a["half"].fillna(0)
-        ax.fill_between(a["x"], np.clip(a["mean"] - half, lo, hi), np.clip(a["mean"] + half, lo, hi),
-                        color=st["color"], alpha=0.14, lw=0)
+        draw_ci(ax, a["x"], a["mean"], a["half"], st["color"], lo, hi)
+
+
+def draw_ci(ax, x, mean, half, color, lo=-np.inf, hi=np.inf, bars_every: int = 1) -> None:
+    """S8 (faculty revision): the 95 % CI of every point, drawn twice so it is always visible: a
+    shaded band between the points and an error bar with caps at each point (every `bars_every`-th
+    point for dense curves such as a CDF)."""
+    x, mean = np.asarray(x, float), np.asarray(mean, float)
+    half = np.nan_to_num(np.asarray(half, float))
+    low, up = np.clip(mean - half, lo, hi), np.clip(mean + half, lo, hi)
+    ax.fill_between(x, low, up, color=color, alpha=0.20, lw=0)
+    s = slice(None, None, bars_every)
+    ax.errorbar(x[s], mean[s], yerr=np.vstack([mean[s] - low[s], up[s] - mean[s]]), fmt="none", ecolor=color,
+                elinewidth=1.0, capsize=2.5, capthick=1.0, alpha=0.9)
 
 
 def _caption(fig, n_seeds: int, extra: str = "") -> None:
-    footnote(fig, f"mean over {n_seeds} test seeds, band = 95% t-interval{extra}")
+    footnote(fig, f"mean over {n_seeds} test seeds; shaded band and error bars = 95% CI (Student t){extra}")
 
 
 def load_sweep(res_dir: Path, sweep: str) -> pd.DataFrame:
@@ -319,28 +330,43 @@ def fig10(cfg, res_dir, fig_dir) -> None:
            ylim=(0, max(cfg["sweeps"]["budget"]["values"]) * 1.05))
     ax.legend(loc="best")
     footnote(fig, f"budget grid {cfg['sweeps']['budget']['values']}, linear interpolation; "
-             "missing point = target never reached\nmean of {} test seeds; band = 95% t-interval "
-             "of per-seed crossings, shown only when every seed reaches the target"
+             "missing point = target never reached\nmean of {} test seeds; band and error bars = 95% CI "
+             "(Student t) of per-seed crossings, shown when every seed reaches the target"
              .format(df["seed"].nunique()))
     stamp_dummy(fig, cfg)
     save(fig, fig_dir, "fig10_bits_to_target_vs_speed", cfg["plots"]["dpi"])
 
 
 def fig13(cfg, res_dir, fig_dir) -> None:
+    """Empirical CDF of the per-slot semantic loss. S8: the CDF of every seed is evaluated on a common
+    grid; the curve is the mean over seeds and the band / error bars its 95 % CI across seeds."""
     traces = np.load(res_dir / "default_loss_traces.npz")
+    grid = np.linspace(0.0, max(float(traces[n].max()) for n in MAIN), 241)
     fig, ax = plt.subplots()
     for name in MAIN:
-        loss = np.sort(traces[name].ravel())
+        per_seed = np.array([np.searchsorted(np.sort(tr), grid, side="right") / len(tr) for tr in traces[name]])
+        ci = [t_interval(per_seed[:, j]) for j in range(len(grid))]
+        mean, half = np.array([c[0] for c in ci]), np.array([c[1] for c in ci])
         st = STYLE[name]
-        ax.plot(loss, np.arange(1, len(loss) + 1) / len(loss), color=st["color"], ls=st["ls"],
-                label=scheme_label(name, cfg))
+        ax.plot(grid, mean, color=st["color"], ls=st["ls"], label=scheme_label(name, cfg))
+        draw_ci(ax, grid, mean, half, st["color"], 0.0, 1.0, bars_every=12)
     ax.set(xlabel="Per-slot semantic loss $L^{sem}(t)$ (Eq. 36)", ylabel="Empirical CDF",
            title="Distribution of per-slot semantic loss (default configuration)", ylim=(0, 1))
     ax.legend(loc="lower right")
     n_seeds, n_slots = traces[MAIN[0]].shape
-    footnote(fig, f"pooled over {n_seeds} test seeds x {n_slots} slots after warm-up")
+    footnote(fig, f"mean CDF over {n_seeds} test seeds ({n_slots} slots each after warm-up); "
+                  "band and error bars = 95% CI across seeds (Student t)")
     stamp_dummy(fig, cfg)
     save(fig, fig_dir, "fig13_loss_cdf", cfg["plots"]["dpi"])
+
+
+def log_k_axis(ax, values) -> None:
+    """Log-scale K axis labelled with the simulated K values themselves (not powers of ten)."""
+    from matplotlib.ticker import FixedLocator, NullLocator, ScalarFormatter
+    ax.set_xscale("log")
+    ax.xaxis.set_major_locator(FixedLocator([float(v) for v in values]))
+    ax.xaxis.set_major_formatter(ScalarFormatter())
+    ax.xaxis.set_minor_locator(NullLocator())
 
 
 SOLVER_STYLE = {"Brute force": STYLE["Exact"], "DP": STYLE["Optimised"],
@@ -356,16 +382,49 @@ def fig14(cfg, res_dir, fig_dir) -> None:
         ms, half = a["mean"] * 1e3, a["half"].fillna(0) * 1e3
         ax.plot(a["x"], ms, color=st["color"], marker=st["marker"], ls=st["ls"], label=name,
                 markeredgecolor="white", markeredgewidth=0.8)
-        ax.fill_between(a["x"], np.maximum(ms - half, 1e-6), ms + half, color=st["color"], alpha=0.14, lw=0)
+        draw_ci(ax, a["x"], ms, half, st["color"], lo=1e-6)
     ax.set_yscale("log")
+    log_k_axis(ax, sorted(agg["x"].unique()))      # S8: K up to 500
     ax.set(xlabel="Number of users $K$", ylabel="Wall time per slot decision [ms]",
            title="Solver runtime vs K (solver curves, not the four schemes)")
     ax.legend(loc="upper left")
     footnote(fig, f"mean over {df['seed'].nunique()} seeds x {cfg['runtime']['n_instances']} "
              f"random instances, budget fraction {cfg['feedback']['budget_frac']}; brute force for "
-             f"K <= {cfg['runtime']['brute_force_max_K']}")
+             f"K <= {cfg['runtime']['brute_force_max_K']}; band and error bars = 95% CI")
     stamp_dummy(fig, cfg)
     save(fig, fig_dir, "fig14_runtime_vs_K", cfg["plots"]["dpi"])
+
+
+SCALED_LABEL = "Number of users $K$ (scaled system, log scale)"
+
+
+def scaled_figures(cfg, res_dir, fig_dir) -> None:
+    """S8 (faculty revision): the system scaled up to K = 500 users. Every user keeps the default
+    33 PRBs and the budget stays budget_frac x K x C_3, so per-user quantities are comparable across K."""
+    path = res_dir / "sweep_users_scaled.csv"
+    if not path.exists():
+        return
+    df = pd.read_csv(path)
+    note = "; scaled system: 33 PRBs and budget_frac x C_3 feedback bits per user"
+    specs = [("fig17_utility_vs_users_scaled", "utility_per_user", MAIN + ["full_feedback"],
+              "Utility per user per slot", "Per-user task utility vs number of users (up to 500)"),
+             ("base06_utility_vs_users_scaled", "utility_per_user", BASE_SET,
+              "Utility per user per slot", "Per-user utility vs K (scaled): Proposed vs simple baselines"),
+             ("fig18_violation_vs_users_scaled", "violation_rate_feasible", MAIN + ["fill_importance", "fill_age"],
+              "Critical violation rate among feasible slots", "Critical-user violations vs number of users (scaled)")]
+    for fname, metric, schemes, ylabel, title in specs:
+        fig, ax = plt.subplots()
+        draw_curves(ax, aggregate(df, metric), [s for s in schemes if s in set(df["scheme"])], cfg,
+                    unit_interval=metric in RATE_METRICS)
+        if metric == "violation_rate_feasible":
+            eps = cfg["constraints"]["eps_violation"]
+            ax.axhline(eps, color="#e34948", lw=1.2, ls="--", label=f"tolerance $\\epsilon$ = {eps:g} (Eq. 39j)")
+        log_k_axis(ax, sorted(df["x"].unique()))
+        ax.set(xlabel=SCALED_LABEL, ylabel=ylabel, title=title)
+        ax.legend(loc="best", fontsize=7)
+        _caption(fig, df["seed"].nunique(), note)
+        stamp_dummy(fig, cfg)
+        save(fig, fig_dir, fname, cfg["plots"]["dpi"])
 
 
 def make_all(cfg: dict) -> None:
@@ -382,6 +441,7 @@ def make_all(cfg: dict) -> None:
         supp_figure(cfg, res_dir, fig_dir, i, *spec)
         base_figure(cfg, res_dir, fig_dir, i, *spec)
     fig16(cfg, res_dir, fig_dir)
+    scaled_figures(cfg, res_dir, fig_dir)
 
 
 def main() -> None:

@@ -65,3 +65,13 @@ def t_interval(x, confidence: float = 0.95) -> tuple[float, float]:
         return float(x[0]), np.nan
     half = stats.t.ppf(0.5 + confidence / 2, n - 1) * x.std(ddof=1) / np.sqrt(n)
     return float(x.mean()), float(half)
+
+
+def binomial_ci(k, n, confidence: float = 0.95) -> tuple[np.ndarray, np.ndarray]:
+    """S8: exact (Clopper-Pearson) confidence interval of a proportion k / n, e.g. a measured block
+    error rate (k block errors in n blocks). Returns (lower, upper), elementwise."""
+    k, n = np.asarray(k, dtype=float), np.asarray(n, dtype=float)
+    a = (1 - confidence) / 2
+    lo = np.where(k > 0, stats.beta.ppf(a, k, n - k + 1), 0.0)
+    hi = np.where(k < n, stats.beta.ppf(1 - a, k + 1, n - k), 1.0)
+    return lo, hi

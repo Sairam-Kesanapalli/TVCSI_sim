@@ -1,0 +1,325 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% Template: IEEE Conference Template (Overleaf). Compile with pdfLaTeX + BibTeX.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\graphicspath{{figures/}}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{\sc e}\kern-.125em X}}
+\newcommand{\TBD}[1]{\textcolor{red}{#1}}   % placeholder: number to be filled from the final run
+
+\begin{document}
+
+\title{Task-Value-Aware CSI Feedback Scheduling for 5G NR Massive-MIMO Downlink with Measured Link-Level Task Quality}
+
+\author{\IEEEauthorblockN{Author 1, Author 2, Author 3, Author 4}
+\IEEEauthorblockA{\textit{Department, Institute}\\
+City, Country \\
+email addresses}}
+
+\maketitle
+
+\begin{abstract}
+In FDD massive-MIMO downlinks, channel-state information (CSI) feedback must be rationed: the uplink can
+carry only a limited number of feedback bits per slot, while stale CSI points the beam away from the user.
+We study which users should report CSI, and at which resolution, so that the delivered \emph{task value}
+(importance-weighted probability that a user's semantic message is decoded) is maximized under a per-slot
+feedback budget. Task quality is not assumed but \emph{measured}: it is the block-success probability of
+each message type's payload over a standard-compliant 5G NR PDSCH chain (LDPC, rate matching, QAM, APP
+demapping). We show that the natural plug-in estimator of the value of feedback fails on such measured
+quality curves, because it evaluates a saturating curve at the mean beam loss and therefore never requests
+feedback. We replace it with a learned per-mode quality estimator that uses only base-station-side
+information (predicted beam gains, report age, last mode, message type) and schedule with a greedy
+marginal-value rule on the upper concave hull of each user's value curve, which matches the exact
+multiple-choice-knapsack optimum within \TBD{0.0x}\,\% at a fraction of its cost. Over 20 held-out channel
+realizations, the proposed scheduler beats eight simple baselines, including five age-, uncertainty-,
+importance- and channel-aware rules, at \TBD{xx} of \TBD{yy} operating points (seed-paired tests,
+Holm-corrected), reaches \TBD{98}\,\% of a genie scheduler, needs at least \TBD{2.4--3.4}$\times$ fewer feedback
+bits than periodic reporting for the same utility, scales to 500 users, and keeps critical users'
+avoidable violations below a 10\,\% target at moderate budgets.
+\end{abstract}
+
+\begin{IEEEkeywords}
+CSI feedback, massive MIMO, 5G NR, semantic communications, task-oriented scheduling, multiple-choice knapsack.
+\end{IEEEkeywords}
+
+% ======================================================================================================
+\section{Introduction}
+Massive MIMO base stations (gNBs) obtain large array gains only if the transmit beam matches the current
+channel \cite{marzetta2010}. In frequency-division duplex (FDD), downlink CSI is not observable at the gNB
+and must be fed back by the users, at a cost in uplink resources that grows with the number of users and
+the resolution of the report \cite{dahlman2018nr, guo2022overview}. With a finite feedback budget, the gNB
+must decide in every slot \emph{who} reports and \emph{how precisely}; every other user is served with a
+beam predicted from older reports.
+
+The right decision depends on more than channel statistics. In task-oriented (semantic) communication
+\cite{gunduz2023beyond, uysal2022semantic}, messages differ in importance: a safety-critical status update
+matters more than background data, and its value is lost if it is not decoded. A feedback scheduler should
+therefore spend bits where fresh CSI raises the \emph{expected task value} most, i.e., for users whose beam
+is likely out of date \emph{and} whose current message is valuable and close to its decoding threshold.
+Age-of-information policies \cite{kaul2012realtime, yates2021aoi} capture staleness but not value or the
+link's sensitivity to beam errors.
+
+This paper makes four contributions.
+\begin{itemize}
+\item \textbf{Measured task quality.} We define task quality as the block-success probability
+$Q=1-\mathrm{BLER}$ of each message type's payload over a standard-compliant 5G NR PDSCH chain
+\cite{3gpp38212, 3gpp38214}, measured with Sionna \cite{hoydis2022sionna} and validated against
+pre-computed link tables and the finite-blocklength bound \cite{polyanskiy2010fbl}, instead of an assumed
+logistic curve.
+\item \textbf{Why the plug-in estimator fails, and a learned replacement.} We show that estimating the
+value of feedback by evaluating $Q$ at the \emph{mean} beam loss is biased toward zero on saturating
+measured curves, so the scheduler never requests feedback. A learned per-mode quality estimator trained on
+counterfactual outcomes, using only gNB-side features, removes the failure.
+\item \textbf{Scheduler and evaluation protocol.} A greedy marginal-value rule on each user's upper concave
+value hull solves the per-slot multiple-choice knapsack \cite{kellerer2004knapsack} near-optimally, with
+an optional virtual-queue term \cite{neely2010stochastic} for critical users. We compare it against eight
+simple baselines with a best-beam feasibility oracle, 20 held-out seeds, 95\,\% confidence intervals and
+seed-paired, Holm-corrected tests \cite{holm1979}.
+\item \textbf{Scale and robustness.} We evaluate dense sweeps of budget, users (up to 500), speed, SNR and
+critical-user share, and report where the gains come from and where they vanish.
+\end{itemize}
+
+% ======================================================================================================
+\section{Related Work}
+\textbf{CSI feedback compression.} Deep autoencoders compress downlink CSI into short codewords
+\cite{wen2018csinet}; see \cite{guo2022overview} for a survey. They reduce the size of \emph{one} report;
+we decide \emph{which} reports to send, and reuse a small trained progressive codec as the report format.
+
+\textbf{Beam prediction.} Learned predictors forecast beams from side information or history
+\cite{alrabeiah2020beam}. We evaluate a recurrent (GRU \cite{cho2014gru}) predictor against simple
+persistence and keep it only if it wins on held-out data.
+
+\textbf{Freshness and value of information.} Age-of-information scheduling \cite{kaul2012realtime,
+yates2021aoi} and significance-aware semantic networking \cite{uysal2022semantic, gunduz2023beyond} motivate
+prioritizing stale and important updates. Our objective combines both through the measured link-level task
+quality.
+
+\textbf{Link abstraction and optimization tools.} System-level simulators map SINR to block error through
+link-level curves; we measure them with Sionna \cite{hoydis2022sionna}. The per-slot decision is a
+multiple-choice knapsack \cite{kellerer2004knapsack}; tail risk is measured by CVaR
+\cite{rockafellar2000cvar}; long-term reliability is handled with a Lyapunov virtual queue
+\cite{neely2010stochastic}.
+
+% ======================================================================================================
+\section{System Model and Problem Formulation}\label{sec:model}
+
+\subsection{Channel, pilots and beams}
+A gNB with an $M$-antenna half-wavelength uniform linear array serves $K$ single-antenna users in slots
+$t=1,\dots,T$ of duration $T_s$. User $k$'s channel has $P$ paths,
+\begin{equation}
+\mathbf h_k(t)=\sqrt{\tfrac{M}{P}}\sum_{p=1}^{P}\alpha_{k,p}(t)\,\mathbf a(\theta_{k,p}(t)),\quad
+[\mathbf a(\theta)]_n=\tfrac{e^{j\pi n\sin\theta}}{\sqrt M},
+\end{equation}
+with Jakes AR(1) path gains $\alpha_{k,p}(t{+}1)=\rho\,\alpha_{k,p}(t)+\sqrt{1-\rho^2}\,w$,
+$w\sim\mathcal{CN}(0,1)$, $\rho=J_0(2\pi f_D T_s)$, $f_D=vf_c/c$ \cite{jakes1974}, and angles following a
+Gaussian random walk with per-slot standard deviation proportional to the speed $v$. The gNB's pilot estimate
+is $\hat{\mathbf h}_k=\mathbf h_k+\mathbf n_k$, $\mathbf n_k\sim\mathcal{CN}(\mathbf 0,\frac{M}{\mathrm{SNR}_p}\mathbf I)$.
+Beams come from a $B$-beam DFT codebook $\{\mathbf w_b\}$; the beam gains are
+$g_{k,b}(t)=|\mathbf h_k^H(t)\mathbf w_b|^2$.
+
+\subsection{Feedback modes and budget}
+In each slot user $k$ is assigned a feedback mode $x_k(t)\in\{0,1,2,3\}$. Mode $m\ge1$ sends the first
+$d_m\in\{8,16,32\}$ values of a progressive code at 4 bits per value, i.e., $C_m\in\{32,64,128\}$ bits; the
+gNB decodes estimated beam gains $\hat{\mathbf g}_k^{m}$. Mode $0$ sends nothing; the gNB uses the gains
+$\hat{\mathbf g}_k^{0}$ predicted from the reports it holds. The feedback of a slot is limited to
+\begin{equation}\label{eq:budget}
+\textstyle\sum_{k=1}^{K} C_{x_k(t)} \le C^{\mathrm{FB}}_{\max}=\beta\,K\,C_3 ,
+\end{equation}
+where $\beta$ is the budget fraction ($\beta=0.25$ by default, i.e., one in four users could send the
+largest report).
+
+\subsection{Beam selection, SINR and measured task quality}
+The gNB serves user $k$ on $\hat b_k=\arg\max_b \hat g^{x_k}_{k,b}$. With one user per resource block, the
+SINR is $\gamma_k=\mathrm{SNR}\,g_{k,\hat b_k}/M$, and the beam regret is
+$d_k=1-g_{k,\hat b_k}/\max_b g_{k,b}$. Each user carries a message of type
+$\tau_k\in\{\text{critical},\text{normal},\text{background}\}$ with payload $S_{\tau}\in\{1200,300,50\}$
+bytes (V2X-like sizes \cite{3gpp22185}). Its task quality is the probability that the transport block
+is decoded,
+\begin{equation}\label{eq:quality}
+Q_{\tau}(\gamma)=1-\mathrm{BLER}_{\tau}(\gamma),
+\end{equation}
+measured for a 5G NR PDSCH with TB CRC, code-block segmentation, LDPC, rate matching, scrambling, QAM,
+AWGN, APP demapping and 20 belief-propagation iterations \cite{hoydis2022sionna, 3gpp38212}. Each user
+receives $\lfloor 270/K\rfloor$ PRBs of a 50\,MHz carrier \cite{3gpp38101}; the MCS is the lowest of PDSCH
+table~1 \cite{3gpp38214} whose transport block holds the payload. Fig.~\ref{fig:quality} shows the curves
+at the default point. Message importance $v_k(t)\in[0,1]$ follows a two-state (low/high) Markov chain,
+with higher persistence of the high state for critical users. The task utility of a slot is
+\begin{equation}\label{eq:utility}
+\textstyle U(t)=\sum_k U_k(t),\qquad U_k(t)=v_k(t)\,Q_{\tau_k}\!\big(\gamma_k(t)\big).
+\end{equation}
+
+\subsection{Problem}
+With semantic loss $L(t)=\sum_k v_k(1-Q_k)$ and beam-switch indicator $s_k(t)=\mathbb 1\{\hat b_k(t)\ne
+\hat b_k(t-1)\}$, the design problem is
+\begin{align}
+\textbf{P1:}\ \max_{\{x(t)\}}\ & \tfrac1T\textstyle\sum_t \mathbb E\big[U(t)-\lambda_F\sum_k C_{x_k}
+ -\lambda_B\sum_k s_k\big]-\lambda_R\,\mathrm{CVaR}_{\alpha}(L) \label{eq:p1}\\
+\text{s.t. }& \eqref{eq:budget}\ \ \forall t, \nonumber\\
+& W_kT_s\log_2(1+\gamma_k)\ge S_{\tau_k}\ \ \forall k,t, \label{eq:payload}\\
+& \Pr[Q_k<Q_{\min}]\le\epsilon\ \ \forall k\ \text{critical}, \label{eq:reliab}
+\end{align}
+with $\mathrm{CVaR}_\alpha$ as in \cite{rockafellar2000cvar}. The schedulers in this paper maximize the
+expected utility of each slot subject to \eqref{eq:budget}; the penalty terms of \eqref{eq:p1}, the payload
+condition \eqref{eq:payload} and the reliability condition \eqref{eq:reliab} are \emph{evaluated}, with
+$\epsilon=0.1$ and $Q_{\min}=0.8$. A \emph{true best-beam oracle} (perfect CSI for every user, free) marks
+the critical slots in which $Q_{\min}$ is reachable at all; violations are reported both over all slots and
+over these feasible slots, since no scheduler can avoid the others.
+
+\subsection{Per-slot decision}
+Given estimates $\hat U_k(m)$ of the utility user $k$ would obtain in mode $m$, the per-slot problem
+\begin{equation}\label{eq:mckp}
+\max_{x}\ \textstyle\sum_k \hat U_k(x_k)\quad\text{s.t.}\quad\sum_k C_{x_k}\le C^{\mathrm{FB}}_{\max}
+\end{equation}
+is a multiple-choice knapsack \cite{kellerer2004knapsack}. It is solved exactly by dynamic programming over
+budget units of $\gcd(C_m)=32$ bits (\emph{Optimised}), or approximately by Algorithm~\ref{alg:greedy}
+(\emph{Proposed}). Feeding the \emph{true} utilities to the same DP gives a genie upper bound (\emph{Exact}).
+
+% ======================================================================================================
+\section{Proposed Method}\label{sec:method}
+
+\subsection{Why the plug-in estimator fails}
+A natural estimator plugs the mean regret $\bar r_m(c)$ of mode $m$ (tabulated by predictor confidence $c$)
+into the quality curve: $\hat U^{\mathrm{plug}}_k(m)=v_k\,Q(\gamma^{\mathrm{ref}}_k(1-\bar r_m(c_k)))$, where
+$\gamma^{\mathrm{ref}}_k$ is the believed SINR of the predicted beam. On a measured, sharply saturating
+$Q$, the believed SINR minus the \emph{mean} loss still lies on the flat top of the curve for every mode, so
+$\hat U^{\mathrm{plug}}_k(m)\approx\hat U^{\mathrm{plug}}_k(0)$ and no report appears worth its cost. The
+actual expected quality, $\mathbb E[Q(\gamma)]$, is much lower because occasional large beam errors fall off
+the cliff of the curve (a Jensen gap). In our setting this estimator requests \emph{zero} feedback bits
+(Table~\ref{tab:default}).
+
+\subsection{Learned per-mode quality estimator}
+We instead learn $\hat Q_k(m)=\mathbb E[Q_k^{m}\mid\mathbf f_k(t)]$ and the outage probability
+$\hat p_k(m)=\Pr[Q_k^{m}<Q_{\min}\mid\mathbf f_k(t)]$ for all modes jointly, from 13 features available at the
+gNB before the slot: the believed SINR of the predicted best beam and of the second beam, the gain margin
+and concentration of the predicted gains, the report age (capped) and its logarithm, a never-reported flag,
+the predictor confidence, the last mode, the message type, and the configured SNR, speed and PRBs per
+user. No true-channel quantity enters the features. The model is an extremely randomized trees regressor
+\cite{geurts2006extra} with $2(M_f+1)=8$ outputs. Labels are the counterfactual per-mode outcomes the
+simulator computes for every user and slot under random exploration policies; data come from 20 training
+seeds over the default point and one-at-a-time variations of speed, SNR and $K$; the leaf size is chosen on
+5 validation seeds by the correlation between estimated and true feedback gains; the model is then frozen
+and used at every operating point. The value estimate is $\hat U_k(m)=v_k\hat Q_k(m)$.
+
+\subsection{Greedy marginal-value scheduling}
+\begin{algorithm}[t]
+\caption{Greedy marginal-value feedback scheduling (Proposed)}\label{alg:greedy}
+\begin{algorithmic}[1]
+\REQUIRE $\hat U_k(m)$, costs $C_m$, budget $C^{\mathrm{FB}}_{\max}$
+\STATE $x_k\leftarrow0\ \forall k$;\ $R\leftarrow C^{\mathrm{FB}}_{\max}$
+\STATE For each $k$: $\mathcal H_k\leftarrow$ modes on the upper concave hull of $\{(C_m,\hat U_k(m))\}$ with positive slopes
+\LOOP
+\STATE For each $k$ with a next hull mode $m'$: $\Delta_k\leftarrow\frac{\hat U_k(m')-\hat U_k(x_k)}{C_{m'}-C_{x_k}}$
+\STATE $k^\star\leftarrow\arg\max_k\{\Delta_k : C_{m'}-C_{x_k}\le R\}$
+\IF{no such $k^\star$ or $\Delta_{k^\star}\le0$} \STATE \textbf{break} \ENDIF
+\STATE $R\leftarrow R-(C_{m'}-C_{x_{k^\star}})$;\ $x_{k^\star}\leftarrow m'$
+\ENDLOOP
+\RETURN $x$
+\end{algorithmic}
+\end{algorithm}
+Algorithm~\ref{alg:greedy} starts with no feedback and repeatedly applies the affordable upgrade with the
+largest positive marginal value per bit. Restricting each user to its upper concave hull makes the marginal
+values of successive upgrades decreasing, the classical condition under which greedy is optimal for the LP
+relaxation of the multiple-choice knapsack \cite{kellerer2004knapsack}. Each iteration is $O(K)$ and at most
+$KM_f$ upgrades occur, versus $O(KM_fC^{\mathrm{FB}}_{\max}/32)$ for the exact DP.
+
+\subsection{Virtual queue for critical users (Proposed-risk)}
+To target \eqref{eq:reliab}, each critical user keeps a virtual queue
+$Z_k(t{+}1)=\max\{Z_k(t)+\hat p_k(x_k)-\max(\epsilon,\min_m\hat p_k(m)),0\}$, which grows only while the user's
+estimated violations exceed both the target and what any mode could achieve, and the scheduler uses
+$\hat U_k(m)-\beta_Z Z_k\hat p_k(m)$. The weight $\beta_Z=0.2$ is chosen on validation seeds.
+
+\subsection{Report format and beam predictor}
+Reports are produced by a small progressive autoencoder trained on the training seeds: the encoder maps the
+user's pilot estimate to 32 values in $[-1,1]$ quantized to 4 bits (straight-through gradients
+\cite{bengio2013ste}); mode $m$ transmits the first $d_m$ values. For mode 0, a GRU predictor
+\cite{cho2014gru} trained on report histories tied simple persistence (reuse the last decoded gains) on held-out
+seeds at the default point, so persistence is used, with confidence $c_k=e^{-a_k/\tau}$ decaying with the
+report age $a_k$.
+
+% ======================================================================================================
+\section{Baselines and Experimental Setup}\label{sec:setup}
+
+\textbf{Baselines.} All baselines use the same budget \eqref{eq:budget}.
+\emph{Periodic} (round robin, fixed 64-bit mode);
+\emph{SNR-threshold} (weakest believed links first, 64-bit mode);
+\emph{prediction-only} (never report);
+and five \emph{fill} rules that order users by round robin, report age (age-aware), beam-gain margin
+(uncertainty-aware), importance, or believed channel strength, and give each user the largest report that
+still fits. References: \emph{Exact} (genie DP on true utilities), \emph{full feedback} (every user sends 128
+bits, $4\times$ over budget) and the true best-beam oracle. Ablations: \emph{Optimised} (exact DP on the
+learned estimates), \emph{Proposed-no-importance} ($v_k\equiv1$ in $\hat U$), and the plug-in estimator.
+
+\textbf{Parameters.} Table~\ref{tab:params} lists the defaults. Sweeps vary one parameter at a time:
+budget fraction (15 values, 0.04--1), users with a shared 270-PRB carrier ($K=2$--$16$, 10 values),
+speed (3--100\,km/h, 13 values; above $\approx$110\,km/h $\rho=J_0(2\pi f_DT_s)$ becomes negative at 3.5\,GHz
+and 1\,ms slots), SNR ($-5$ to $35$\,dB, 17 values), critical-user share (0--1, 12 values), and a
+\emph{scaled} system with $K$ up to 500 in which every user keeps 33 PRBs and the budget stays
+$\beta KC_3$.
+
+\textbf{Statistics.} Each configuration is simulated for $T=2000$ slots (the first 100 discarded) on 20
+held-out test seeds (1000--1019); training uses seeds 3000--3019 and tuning seeds 2000--2004, so no test
+seed is ever used for fitting or selection. All curves show the mean over seeds with a 95\,\% Student-$t$
+confidence interval (band and error bars). Scheme comparisons use seed-paired differences with Holm
+correction \cite{holm1979} over the eight simple baselines.
+
+\begin{table}[t]
+\caption{Default simulation parameters}\label{tab:params}
+\centering\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value\\
+\midrule
+Antennas / beams $M$, $B$ & 32 / 32 (ULA, DFT codebook)\\
+Users $K$, paths $P$ & 8, 3\\
+Carrier, slot & 3.5\,GHz, 50\,MHz (270 PRB), $T_s=1$\,ms\\
+Speed, SNR, pilot SNR & 30\,km/h, 15\,dB, 20\,dB\\
+Report sizes $C_m$ & 0, 32, 64, 128 bits (4 bits/value)\\
+Budget $C^{\mathrm{FB}}_{\max}$ & $0.25\,KC_3=256$ bits/slot\\
+Payloads (critical/normal/background) & 1200 / 300 / 50 bytes\\
+Critical share, $Q_{\min}$, $\epsilon$ & 0.25, 0.8, 0.1\\
+Slots, warm-up, test seeds & 2000, 100, 20\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================================================
+\section{Results and Discussion}\label{sec:results}
+
+\TBD{[Filled from results/final\_20261116 after the S8 run.]}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{calib_q.png}
+\caption{Measured task-quality curves $Q=1-\mathrm{BLER}$ at the default point (points: measurement with
+exact 95\,\% binomial intervals) and the resulting mean quality versus beam regret.}
+\label{fig:quality}
+\end{figure}
+
+\begin{table}[t]
+\caption{Default point (mean $\pm$ 95\,\% CI over 20 test seeds)}\label{tab:default}
+\centering\footnotesize
+\TBD{table from results/final\_20261116/analysis/default\_table.csv}
+\end{table}
+
+% ======================================================================================================
+\section{Conclusion}
+\TBD{[After results.]}
+
+\section*{Acknowledgment}
+We thank our course instructor for the review of an earlier version of this work and for a reference
+implementation of calibrated feedback scheduling, from which the learned-estimator idea and the five
+\emph{fill} baselines were adapted.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

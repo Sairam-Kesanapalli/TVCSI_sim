@@ -495,15 +495,23 @@ def cmd_validate(cfg: dict) -> None:
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
     for i, (key, p, g, s, tbler) in enumerate(c for c in curves if int(c[1]["n_prb"]) == n_def):
         col = CATEGORICAL[i]
-        ax.semilogy(g["snr_db"], np.clip(g["bler"], 1e-4, 1), "o", color=col, ms=5,
+        # S8: exact 95 % binomial (Clopper-Pearson) CI of every measured BLER point
+        from tvcsi.metrics import binomial_ci
+        b = np.clip(g["bler"].to_numpy(), 1e-4, 1)
+        lo, hi = binomial_ci(g["n_errors"], g["n_blocks"])
+        lo, hi = np.clip(lo, 1e-4, 1), np.clip(hi, 1e-4, 1)
+        ax.errorbar(g["snr_db"], b, yerr=np.vstack([b - np.minimum(lo, b), np.maximum(hi, b) - b]), fmt="o",
+                    color=col, ms=4, elinewidth=0.9, capsize=2,
                     label=f"{p['msg_type']}: measured (MCS {int(p['mcs'])}, {int(p['tbs'])}-bit TB)")
+        ax.set_yscale("log")
         ax.semilogy(s, np.clip(tbler, 1e-4, 1), "-", color=col, lw=1.4, label=f"{p['msg_type']}: NVIDIA tables")
     ax.axhline(0.1, color="#8a8985", lw=1, ls=":")
     ax.set(xlabel="SNR = Es/N0 [dB]", ylabel="transport-block error rate", ylim=(1e-4, 1.5),
            title=f"Measured BLER vs Sionna's pre-computed tables (K = {K}, {n_def} PRBs per user)")
     ax.legend(fontsize=7.2, loc="lower left")
-    footnote(fig, "points: this project's 5G NR PDSCH simulation; lines: sionna.sys.PHYAbstraction "
-                  "(tables simulated up to 2000-bit code blocks, clamped above)")
+    footnote(fig, "points: this project's 5G NR PDSCH simulation, error bars = exact 95% binomial CI; "
+                  "lines: sionna.sys.PHYAbstraction
+(tables simulated up to 2000-bit code blocks, clamped above)")
     save(fig, resolve_path(cfg, cfg["paths"]["figures"]), "q_curves_validation", cfg["plots"]["dpi"])
 
 

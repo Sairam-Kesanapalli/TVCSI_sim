@@ -127,9 +127,9 @@ estimator:                 # S4: learned per-mode quality estimator used by Opti
   slot_stride: 16          # keep every 16th slot of each run (consecutive slots are strongly correlated)
   seeds_per_config: 4      # seeds per training configuration, cycled through seeds.train / seeds.val
   train_grid:              # default point + one-at-a-time variations (the sweep values), all on TRAIN seeds
-    channel.speed_kmh: [3, 10, 20, 40, 60]
-    link.snr_db: [5, 10, 20, 25]
-    system.K: [2, 4, 6, 12, 16]
+    channel.speed_kmh: [3, 10, 20, 40, 60, 80, 100]    # S8: extended to the wider sweep ranges
+    link.snr_db: [-5, 0, 5, 10, 20, 25, 30, 35]
+    system.K: [2, 3, 4, 5, 6, 10, 12, 14, 16]
   age_cap: 200             # feedback age in the features is capped here (never fed back -> age_cap)
   n_estimators: 40         # ExtraTrees forest size
   min_samples_leaf: [25, 50, 100]  # candidates, chosen on the VALIDATION seeds
@@ -156,7 +156,8 @@ sim:
   n_jobs: 0                # 0 => all CPU cores
 
 seeds:
-  test: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009]
+  test: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009,     # S8: 20 test seeds (was 10)
+         1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019]
   val: [2000, 2001, 2002, 2003, 2004]
   train: [3000, 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009,
           3010, 3011, 3012, 3013, 3014, 3015, 3016, 3017, 3018, 3019]
@@ -171,15 +172,27 @@ schemes:
                   Proposed_risk, fill_periodic, fill_age, fill_uncertainty, fill_importance, fill_channel]
 
 sweeps:
-  budget:         {param: feedback.budget_frac, values: [0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0]}
-  users:          {param: system.K,             values: [2, 4, 6, 8, 12, 16]}
-  speed:          {param: channel.speed_kmh,    values: [3, 10, 20, 30, 40, 60]}
-  critical_share: {param: importance.crit_share, values: [0.0, 0.1, 0.25, 0.5, 0.75]}
-  snr:            {param: link.snr_db,          values: [5, 10, 15, 20, 25]}
+  # S8 (faculty revision): denser grids and wider ranges (smoother curves; every point has a 95 % CI)
+  budget:         {param: feedback.budget_frac, values: [0.04, 0.05, 0.075, 0.1, 0.125, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0]}
+  users:          {param: system.K,             values: [2, 3, 4, 5, 6, 8, 10, 12, 14, 16]}   # shared 270-PRB carrier: floor(270 / K) PRBs per user
+  # speed stops at 100 km/h: the Jakes AR(1) coefficient rho = J0(2 pi f_d Ts) crosses zero near 110 km/h
+  # at 3.5 GHz and 1 ms slots (rho = 0.21 at 100 km/h, -0.02 at 120 km/h), beyond which the model is not physical
+  speed:          {param: channel.speed_kmh,    values: [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]}
+  critical_share: {param: importance.crit_share, values: [0.0, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]}
+  snr:            {param: link.snr_db,          values: [-5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35]}
+  # S8: scaled system, K up to 500 users. Each user keeps the default 33 PRBs (carrier = 33 K PRBs) and the
+  # feedback budget stays budget_frac * K * C_3, so the per-user resources are those of the default point.
+  users_scaled:
+    param: system.K
+    values: [8, 16, 32, 64, 128, 256, 500]
+    per_user: {radio.carrier_prbs: 33}       # override = value x K
+    schemes: [Exact, Optimised, Proposed, Proposed_risk, Baseline, full_feedback, fill_periodic, fill_age,
+              fill_uncertainty, fill_importance, fill_channel]
+    n_jobs: 2                                # ~1.6 GB per simulation at K = 500 (16 GB machine)
   bits_target_frac: 0.9    # fig 10: fraction of full_feedback utility to reach
 
 runtime:
-  K_values: [2, 4, 6, 8, 10, 12, 16]
+  K_values: [2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256, 500]
   brute_force_max_K: 10
   n_instances: 50          # random decision instances per seed and K
   n_seeds: 10

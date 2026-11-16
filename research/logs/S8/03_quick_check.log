@@ -1,0 +1,36 @@
+estimator data: train 60800 samples, val 30400 samples (11s)
+  leaf 25: val MAE 0.1229  gain corr [0.365, 0.381, 0.405]
+  leaf 50: val MAE 0.1240  gain corr [0.371, 0.387, 0.41]
+  leaf 100: val MAE 0.1277  gain corr [0.378, 0.393, 0.417]
+chosen min_samples_leaf = 100 (12s)
+tables ready: 65 of 249 configurations need one (19s)
+main: 247 configurations x 2 seeds = 494 simulations on 16 workers
+  [main] 24/494 simulations (34s)
+  [main] 48/494 simulations (41s)
+  [main] 72/494 simulations (49s)
+  [main] 96/494 simulations (56s)
+  [main] 120/494 simulations (64s)
+  [main] 144/494 simulations (70s)
+  [main] 168/494 simulations (74s)
+  [main] 192/494 simulations (79s)
+  [main] 216/494 simulations (84s)
+  [main] 240/494 simulations (89s)
+  [main] 264/494 simulations (94s)
+  [main] 288/494 simulations (99s)
+  [main] 312/494 simulations (103s)
+  [main] 336/494 simulations (109s)
+  [main] 360/494 simulations (113s)
+  [main] 384/494 simulations (118s)
+  [main] 408/494 simulations (124s)
+  [main] 432/494 simulations (128s)
+  [main] 456/494 simulations (135s)
+  [main] 480/494 simulations (140s)
+  [main] 494/494 simulations (142s)
+users_scaled: 2 configurations x 2 seeds = 4 simulations on 3 workers
+  [users_scaled] 1/4 simulations (158s)
+  [users_scaled] 2/4 simulations (158s)
+  [users_scaled] 3/4 simulations (158s)
+  [users_scaled] 4/4 simulations (159s)
+498 simulations done (159s)
+runtime benchmark done (2s)
+exit=0
